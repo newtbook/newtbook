@@ -1,0 +1,202 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+:root {
+  --bg-primary: #1c1917;
+  --bg-secondary: #201d1b;
+  --bg-tertiary: #292524;
+  --border: #383431;
+  --text-primary: #f5f5f4;
+  --text-muted: #a8a29e;
+  --accent: #10b981;
+}
+
+html, body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+#app {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.logo-icon {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  max-width: 24px;
+  max-height: 24px;
+  object-fit: contain;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* =========================================================================
+   Obsidian-style Markdown Live Preview Classes
+   ========================================================================= */
+
+.cm-heading {
+  font-family: inherit !important;
+}
+
+.cm-heading-1 {
+  font-size: 1.875rem !important;
+  line-height: 2.25rem !important;
+  font-weight: 800 !important;
+  color: #fafaf9 !important;
+  letter-spacing: -0.025em !important;
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.25rem !important;
+}
+
+.cm-heading-2 {
+  font-size: 1.5rem !important;
+  line-height: 2rem !important;
+  font-weight: 700 !important;
+  color: #f5f5f4 !important;
+  letter-spacing: -0.02em !important;
+  padding-top: 0.4rem !important;
+  padding-bottom: 0.2rem !important;
+}
+
+.cm-heading-3 {
+  font-size: 1.25rem !important;
+  line-height: 1.75rem !important;
+  font-weight: 600 !important;
+  color: #e7e5e4 !important;
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.15rem !important;
+}
+
+.cm-heading-4 {
+  font-size: 1.125rem !important;
+  line-height: 1.5rem !important;
+  font-weight: 600 !important;
+  color: #e7e5e4 !important;
+}
+
+.cm-heading-5 {
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  color: #d6d3d1 !important;
+}
+
+.cm-heading-6 {
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: #a8a29e !important;
+}
+
+.cm-bold {
+  font-weight: 700 !important;
+  color: #fafaf9 !important;
+}
+
+.cm-italic {
+  font-style: italic !important;
+  color: #e7e5e4 !important;
+}
+
+.cm-strikethrough {
+  text-decoration: line-through !important;
+  color: #a8a29e !important;
+}
+
+.cm-inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 0.88em !important;
+  background-color: #292524 !important;
+  color: #6ee7b7 !important;
+  padding: 0.15em 0.4em !important;
+  border-radius: 4px !important;
+  border: 1px solid #383431 !important;
+}
+
+.cm-formatting {
+  color: #78716c !important;
+  font-family: ui-monospace, SFMono-Regular, monospace !important;
+  font-size: 0.85em !important;
+}
+
+/* Explicit CodeMirror cursor and selection styling */
+.cm-editor .cm-content {
+  caret-color: #10b981 !important;
+}
+
+.cm-editor .cm-cursor,
+.cm-editor .cm-cursor-primary {
+  border-left: 2px solid #10b981 !important;
+  border-left-color: #10b981 !important;
+  border-left-width: 2px !important;
+  margin-left: -1px !important;
+  display: block !important;
+  visibility: visible !important;
+}
+
+.cm-editor .cm-dropCursor {
+  border-left: 2px solid #10b981 !important;
+}
+
+.cm-blockquote {
+  border-left: 3px solid #10b981 !important;
+  background-color: rgba(41, 37, 36, 0.4) !important;
+  padding-left: 12px !important;
+  color: #d6d3d1 !important;
+  font-style: italic !important;
+}
+
+.cm-codeblock-line {
+  font-family: ui-monospace, SFMono-Regular, monospace !important;
+  background-color: #161413 !important;
+  color: #6ee7b7 !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+.cm-hr-divider {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background-color: #44403c;
+  margin: 1.25rem 0;
+  border: none;
+}
+
+.cm-wikilink {
+  color: #34d399 !important;
+  text-decoration: underline !important;
+  cursor: pointer !important;
+  font-weight: 500 !important;
+}
+
+.cm-wikilink:hover {
+  color: #6ee7b7 !important;
+}
+
+.cm-task-checkbox {
+  margin-right: 6px !important;
+  cursor: pointer !important;
+  vertical-align: middle !important;
+  accent-color: #10b981 !important;
+}
