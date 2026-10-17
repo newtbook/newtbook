@@ -50,23 +50,58 @@ class PluginRegistry {
       container.innerHTML = '';
       const url = code.trim();
       let videoId = '';
-      if (/^[\w-]{11}$/.test(url)) {
+      if (/^[a-zA-Z0-9_-]{11}$/.test(url)) {
         videoId = url;
       } else {
-        const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+        const match = url.match(
+          /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/
+        );
         if (match) videoId = match[1];
       }
 
       if (videoId) {
+        let startSeconds = 0;
+        const startMatch = url.match(/[?&#]start=(\d+)/i);
+        if (startMatch) {
+          startSeconds = parseInt(startMatch[1], 10) || 0;
+        } else {
+          const tMatch = url.match(/[?&#]t=([0-9hms]+)/i);
+          if (tMatch) {
+            const raw = tMatch[1];
+            if (/^\d+s?$/i.test(raw)) {
+              startSeconds = parseInt(raw, 10) || 0;
+            } else {
+              const h = raw.match(/(\d+)h/i);
+              const m = raw.match(/(\d+)m/i);
+              const s = raw.match(/(\d+)s/i);
+              if (h) startSeconds += parseInt(h[1], 10) * 3600;
+              if (m) startSeconds += parseInt(m[1], 10) * 60;
+              if (s) startSeconds += parseInt(s[1], 10);
+            }
+          }
+        }
+
+        const params = new URLSearchParams();
+        params.set('rel', '0');
+        params.set('playsinline', '1');
+        if (startSeconds > 0) {
+          params.set('start', String(startSeconds));
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.className =
+          'w-full max-w-2xl aspect-video rounded overflow-hidden bg-black border border-[#383431] my-2';
+
         const iframe = document.createElement('iframe');
-        iframe.width = '100%';
-        iframe.height = '315';
-        iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
+        iframe.className = 'w-full h-full border-0';
+        iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;
         iframe.title = 'YouTube video player';
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.loading = 'lazy';
+        iframe.allow =
+          'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
         iframe.allowFullscreen = true;
-        iframe.className = 'rounded border border-[#383431] my-2';
-        container.appendChild(iframe);
+        wrapper.appendChild(iframe);
+        container.appendChild(wrapper);
       } else {
         container.textContent = `Invalid YouTube URL: ${url}`;
         container.className = 'text-xs text-red-400 font-mono p-2 bg-red-900/20 border border-red-800 rounded';

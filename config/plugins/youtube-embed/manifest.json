@@ -1,0 +1,70 @@
+{
+  "id": "youtube-embed",
+  "name": "YouTube Video Embedder",
+  "version": "1.0.0",
+  "description": "Embeds YouTube videos from codeblocks",
+  "client_entry": "client.js",
+  "server_entry": null,
+  "schedule_secs": null,
+  "auto_commit": false,
+  "settings": [
+    {
+      "key": "default_width",
+      "label": "Default Player Width",
+      "description": "Default maximum width for embedded YouTube player in pixels",
+      "type": "number",
+      "scope": "global_with_override",
+      "default": 640,
+      "min": 240,
+      "max": 1920
+    },
+    {
+      "key": "privacy_enhanced",
+      "label": "Privacy-Enhanced Mode",
+      "description": "Use www.youtube-nocookie.com to prevent tracking cookies until video playback",
+      "type": "boolean",
+      "scope": "global_with_override",
+      "default": true
+    },
+    {
+      "key": "rel_same_channel",
+      "label": "Restrict Related Videos",
+      "description": "Restrict suggested videos to the same channel as the video being played (rel=0)",
+      "type": "boolean",
+      "scope": "global_with_override",
+      "default": true
+    },
+    {
+      "key": "playsinline",
+      "label": "Inline Mobile Playback",
+      "description": "Play video inline instead of taking over full-screen on mobile devices",
+      "type": "boolean",
+      "scope": "global_only",
+      "default": true
+    },
+    {
+      "key": "show_controls",
+      "label": "Show Player Controls",
+      "description": "Display player controls in the video player",
+      "type": "boolean",
+      "scope": "global_with_override",
+      "default": true
+    },
+    {
+      "key": "autoplay",
+      "label": "Autoplay Videos",
+      "description": "Automatically start video playback on render",
+      "type": "boolean",
+      "scope": "global_only",
+      "default": false
+    },
+    {
+      "key": "channel_tag",
+      "label": "Vault Channel Filter",
+      "description": "Default channel tag filter for this notebook",
+      "type": "string",
+      "scope": "project_only",
+      "default": ""
+    }
+  ]
+}
