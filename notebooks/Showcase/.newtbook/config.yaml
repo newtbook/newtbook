@@ -6,6 +6,6 @@ git:
   auto_pull_interval_secs: 300
 default_note: 00 - Start Here.md
 settings:
+  core: {}
   youtube-embed:
     default_width: 850
-  core: {}
