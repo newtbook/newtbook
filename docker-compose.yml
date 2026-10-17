@@ -1,0 +1,32 @@
+services:
+  newtbook:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: newtbook
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - NEWTBOOK_HOST=0.0.0.0
+      - NEWTBOOK_PORT=8080
+    volumes:
+      # =========================================================================
+      # 1. NOTEBOOKS ROOT DIRECTORY (Obsidian Vaults)
+      # Mount the folder on your host machine containing your notes/vaults.
+      # Replace `./notebooks` with your local path, e.g. `/home/user/Documents/Obsidian`
+      # =========================================================================
+      - ./notebooks:/data/notebooks
+
+      # =========================================================================
+      # 2. CONFIGURATION & PLUGINS DIRECTORY
+      # Stores ~/.config/newtbook/config.yaml and ~/.config/newtbook/plugins/
+      # Replace `./config` with your preferred host config location.
+      # =========================================================================
+      - ./config:/root/.config/newtbook
+
+      # =========================================================================
+      # 3. OPTIONAL: SSH KEYS (For Git Push/Pull Authentication)
+      # Uncomment if your vaults use SSH remotes (e.g., git@github.com:user/repo.git)
+      # =========================================================================
+      # - ~/.ssh:/root/.ssh:ro
