@@ -166,12 +166,80 @@ html, body {
   font-style: italic !important;
 }
 
+/* Fenced Code Block styling */
 .cm-codeblock-line {
-  font-family: ui-monospace, SFMono-Regular, monospace !important;
-  background-color: #161413 !important;
-  color: #6ee7b7 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  background-color: #141211 !important;
+  color: #e7e5e4;
   padding-left: 12px !important;
   padding-right: 12px !important;
+  line-height: 1.5 !important;
+  border-left: 1px solid #292524 !important;
+  border-right: 1px solid #292524 !important;
+}
+
+.cm-codeblock-header-line {
+  background-color: #1c1917 !important;
+  border-top: 1px solid #292524 !important;
+  border-left: 1px solid #292524 !important;
+  border-right: 1px solid #292524 !important;
+  border-top-left-radius: 6px !important;
+  border-top-right-radius: 6px !important;
+  margin-top: 0.35rem !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  line-height: 1.3 !important;
+  border-bottom: 1px solid #292524 !important;
+}
+
+.cm-codeblock-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+}
+
+.cm-codeblock-lang {
+  user-select: none;
+}
+
+.cm-codeblock-copy-btn {
+  user-select: none;
+  font-family: inherit;
+}
+
+.cm-codeblock-first-line {
+  border-top: 1px solid #292524 !important;
+  border-top-left-radius: 6px !important;
+  border-top-right-radius: 6px !important;
+  margin-top: 0.35rem !important;
+  padding-top: 3px !important;
+  color: #78716c !important;
+}
+
+.cm-codeblock-last-line {
+  border-bottom: 1px solid #292524 !important;
+  border-bottom-left-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+  margin-bottom: 0.35rem !important;
+  padding-bottom: 3px !important;
+  color: #78716c !important;
+}
+
+.cm-codeblock-close-line {
+  height: 4px !important;
+  min-height: 4px !important;
+  line-height: 0 !important;
+  padding: 0 12px !important;
+  background-color: #141211 !important;
+  border-left: 1px solid #292524 !important;
+  border-right: 1px solid #292524 !important;
+  border-bottom: 1px solid #292524 !important;
+  border-bottom-left-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+  margin-bottom: 0.35rem !important;
 }
 
 .cm-hr-divider {

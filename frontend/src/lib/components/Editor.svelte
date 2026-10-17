@@ -6,6 +6,7 @@
   import { markdown } from '@codemirror/lang-markdown';
   import { GFM, Table, TaskList, Strikethrough } from '@lezer/markdown';
   import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
+  import { languages } from '@codemirror/language-data';
   import { tags as t } from '@lezer/highlight';
   import { createLivePreviewPlugin } from '../editor/livePreview';
   import { settings } from '../stores/settings';
@@ -110,6 +111,7 @@
         drawSelection(),
         dropCursor(),
         markdown({
+          codeLanguages: languages,
           extensions: [GFM, Table, TaskList, Strikethrough],
         }),
         syntaxHighlighting(newtbookHighlightStyle),

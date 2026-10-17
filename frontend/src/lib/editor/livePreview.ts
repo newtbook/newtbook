@@ -80,6 +80,76 @@ class CustomCodeblockWidget extends WidgetType {
   }
 }
 
+class CodeBlockHeaderWidget extends WidgetType {
+  constructor(readonly lang: string, readonly code: string) {
+    super();
+  }
+
+  eq(other: CodeBlockHeaderWidget): boolean {
+    return this.lang === other.lang && this.code === other.code;
+  }
+
+  toDOM(): HTMLElement {
+    const header = document.createElement('div');
+    header.className = 'cm-codeblock-header select-none';
+
+    // Left: Language badge
+    const langSpan = document.createElement('span');
+    langSpan.className = 'cm-codeblock-lang font-mono text-[11px] leading-tight';
+    if (this.lang && this.lang.trim().length > 0) {
+      langSpan.textContent = this.lang;
+      langSpan.className += ' text-[#a8a29e] font-semibold tracking-wide';
+    } else {
+      langSpan.textContent = 'plain text';
+      langSpan.className += ' italic text-[#78716c]';
+    }
+    header.appendChild(langSpan);
+
+    // Right: Copy button (text-only, compact)
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className =
+      'cm-codeblock-copy-btn text-[11px] leading-tight text-[#a8a29e] hover:text-[#f5f5f4] px-1.5 py-0.5 rounded hover:bg-[#292524] transition-colors cursor-pointer';
+    copyBtn.textContent = 'Copy';
+
+    copyBtn.onmousedown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    copyBtn.onclick = async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      try {
+        if (navigator?.clipboard?.writeText) {
+          await navigator.clipboard.writeText(this.code);
+        } else {
+          const textarea = document.createElement('textarea');
+          textarea.value = this.code;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+        }
+        copyBtn.textContent = 'Copied!';
+        copyBtn.classList.add('text-emerald-400');
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+          copyBtn.classList.remove('text-emerald-400');
+        }, 2000);
+      } catch (err) {
+        console.error('Failed to copy code snippet:', err);
+      }
+    };
+
+    header.appendChild(copyBtn);
+    return header;
+  }
+}
+
 export function createLivePreviewPlugin(onNavigate: (target: string) => void): Extension {
   return ViewPlugin.fromClass(
     class {
@@ -360,35 +430,114 @@ export function createLivePreviewPlugin(onNavigate: (target: string) => void): E
                 const text = view.state.doc.sliceString(node.from, node.to);
                 const match = text.match(/^```([a-zA-Z0-9_-]+)\r?\n([\s\S]*?)\r?\n```$/);
                 if (match) {
-                  const lang = match[1].toLowerCase();
-                  if (pluginRegistry.codeblockRenderers.has(lang)) {
+                  const customLang = match[1].toLowerCase();
+                  if (pluginRegistry.codeblockRenderers.has(customLang)) {
                     const cursorTouches = selection.from <= node.to && selection.to >= node.from;
                     if (!cursorTouches) {
                       inlineDecorations.push({
                         from: node.from,
                         to: node.to,
                         deco: Decoration.replace({
-                          widget: new CustomCodeblockWidget(lang, match[2]),
+                          widget: new CustomCodeblockWidget(customLang, match[2]),
                         }),
                       });
-                      return;
+                      return false;
                     }
                   }
                 }
 
-                let cur = view.state.doc.lineAt(node.from);
+                const firstLine = view.state.doc.lineAt(node.from);
                 const endLine = view.state.doc.lineAt(node.to);
-                while (cur.number <= endLine.number) {
-                  if (!seenLines.has(cur.from)) {
-                    seenLines.add(cur.from);
+                const cursorTouches = selection.from <= node.to && selection.to >= node.from;
+                const hasClosingFence =
+                  endLine.number > firstLine.number && endLine.text.trim().startsWith('```');
+
+                // Extract language tag from opening line
+                const langMatch = firstLine.text.match(/^```([a-zA-Z0-9_+#.-]*)/);
+                const lang = langMatch && langMatch[1] ? langMatch[1].trim() : '';
+
+                if (!cursorTouches && hasClosingFence) {
+                  // View mode:
+                  // 1. Calculate code snippet for clipboard copy
+                  const codeStart = Math.min(firstLine.to + 1, view.state.doc.length);
+                  const codeEnd = Math.max(codeStart, endLine.from - 1);
+                  const codeText = view.state.doc.sliceString(codeStart, codeEnd);
+
+                  // 2. Replace opening fence line with header widget
+                  inlineDecorations.push({
+                    from: firstLine.from,
+                    to: firstLine.to,
+                    deco: Decoration.replace({
+                      widget: new CodeBlockHeaderWidget(lang, codeText),
+                    }),
+                  });
+                  if (!seenLines.has(firstLine.from)) {
+                    seenLines.add(firstLine.from);
                     lineDecorations.push({
-                      pos: cur.from,
-                      deco: Decoration.line({ attributes: { class: 'cm-codeblock-line' } }),
+                      pos: firstLine.from,
+                      deco: Decoration.line({
+                        attributes: { class: 'cm-codeblock-line cm-codeblock-header-line' },
+                      }),
                     });
                   }
-                  if (cur.number === endLine.number) break;
-                  cur = view.state.doc.line(cur.number + 1);
+
+                  // 3. Style inner lines
+                  let curNum = firstLine.number + 1;
+                  while (curNum < endLine.number) {
+                    const curLine = view.state.doc.line(curNum);
+                    if (!seenLines.has(curLine.from)) {
+                      seenLines.add(curLine.from);
+                      lineDecorations.push({
+                        pos: curLine.from,
+                        deco: Decoration.line({
+                          attributes: { class: 'cm-codeblock-line' },
+                        }),
+                      });
+                    }
+                    curNum++;
+                  }
+
+                  // 4. Hide closing fence line
+                  inlineDecorations.push({
+                    from: endLine.from,
+                    to: endLine.to,
+                    deco: Decoration.replace({}),
+                  });
+                  if (!seenLines.has(endLine.from)) {
+                    seenLines.add(endLine.from);
+                    lineDecorations.push({
+                      pos: endLine.from,
+                      deco: Decoration.line({
+                        attributes: { class: 'cm-codeblock-close-line' },
+                      }),
+                    });
+                  }
+                } else {
+                  // Edit mode (or unclosed fence): show raw lines
+                  let cur = firstLine;
+                  while (cur.number <= endLine.number) {
+                    if (!seenLines.has(cur.from)) {
+                      seenLines.add(cur.from);
+                      let cls = 'cm-codeblock-line';
+                      if (cur.number === firstLine.number) {
+                        cls += ' cm-codeblock-first-line';
+                      }
+                      if (cur.number === endLine.number && hasClosingFence) {
+                        cls += ' cm-codeblock-last-line';
+                      }
+                      lineDecorations.push({
+                        pos: cur.from,
+                        deco: Decoration.line({
+                          attributes: { class: cls },
+                        }),
+                      });
+                    }
+                    if (cur.number === endLine.number) break;
+                    cur = view.state.doc.line(cur.number + 1);
+                  }
                 }
+
+                return false;
               }
             },
           });

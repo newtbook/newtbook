@@ -74,4 +74,14 @@ docker compose up -d --build
 docker compose ps
 ```
 
+---
+
+## 5. Untagged Code Block
+
+```
+// Raw notes or command outputs without language metadata
+System initialized on port 8080.
+All services operational.
+```
+
 Next: Explore [[05 - Media & Attachments|Local Media & Attachments →]].
