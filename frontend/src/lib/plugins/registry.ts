@@ -50,8 +50,12 @@ class PluginRegistry {
       container.innerHTML = '';
       const url = code.trim();
       let videoId = '';
-      const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
-      if (match) videoId = match[1];
+      if (/^[\w-]{11}$/.test(url)) {
+        videoId = url;
+      } else {
+        const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+        if (match) videoId = match[1];
+      }
 
       if (videoId) {
         const iframe = document.createElement('iframe');

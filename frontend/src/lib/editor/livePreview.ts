@@ -67,6 +67,10 @@ class CustomCodeblockWidget extends WidgetType {
     super();
   }
 
+  eq(other: CustomCodeblockWidget): boolean {
+    return other.lang === this.lang && other.code === this.code;
+  }
+
   toDOM(): HTMLElement {
     const container = document.createElement('div');
     container.className = 'cm-custom-codeblock my-3';
@@ -434,13 +438,48 @@ export function createLivePreviewPlugin(onNavigate: (target: string) => void): E
                   if (pluginRegistry.codeblockRenderers.has(customLang)) {
                     const cursorTouches = selection.from <= node.to && selection.to >= node.from;
                     if (!cursorTouches) {
+                      const firstLine = view.state.doc.lineAt(node.from);
+                      const endLine = view.state.doc.lineAt(node.to);
+
+                      // 1. Replace opening fence line with CustomCodeblockWidget
                       inlineDecorations.push({
-                        from: node.from,
-                        to: node.to,
+                        from: firstLine.from,
+                        to: firstLine.to,
                         deco: Decoration.replace({
                           widget: new CustomCodeblockWidget(customLang, match[2]),
                         }),
                       });
+                      if (!seenLines.has(firstLine.from)) {
+                        seenLines.add(firstLine.from);
+                        lineDecorations.push({
+                          pos: firstLine.from,
+                          deco: Decoration.line({
+                            attributes: { class: 'cm-custom-codeblock-line' },
+                          }),
+                        });
+                      }
+
+                      // 2. Collapse subsequent lines within the custom codeblock
+                      let curNum = firstLine.number + 1;
+                      while (curNum <= endLine.number) {
+                        const curLine = view.state.doc.line(curNum);
+                        inlineDecorations.push({
+                          from: curLine.from,
+                          to: curLine.to,
+                          deco: Decoration.replace({}),
+                        });
+                        if (!seenLines.has(curLine.from)) {
+                          seenLines.add(curLine.from);
+                          lineDecorations.push({
+                            pos: curLine.from,
+                            deco: Decoration.line({
+                              attributes: { class: 'cm-custom-codeblock-hidden' },
+                            }),
+                          });
+                        }
+                        curNum++;
+                      }
+
                       return false;
                     }
                   }
