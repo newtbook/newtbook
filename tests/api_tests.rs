@@ -34,6 +34,7 @@ async fn test_api_note_crud_flow() {
         config_manager: config_mgr,
         global_config: Arc::new(RwLock::new(global_cfg)),
         event_hub: Arc::new(tx),
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
     };
     let app = app_router(state);
 
@@ -125,6 +126,7 @@ async fn test_api_settings_get_and_patch_flow() {
         config_manager: config_mgr,
         global_config: Arc::new(RwLock::new(global_cfg)),
         event_hub: Arc::new(tx),
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
     };
     let app = app_router(state);
 
@@ -261,6 +263,7 @@ async fn test_api_plugin_log_endpoint() {
         config_manager: config_mgr,
         global_config: Arc::new(RwLock::new(global_cfg)),
         event_hub: Arc::new(tx),
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
     };
     let app = app_router(state);
 
@@ -311,6 +314,7 @@ async fn test_api_get_vault_tags() {
         config_manager: config_mgr,
         global_config: Arc::new(RwLock::new(global_cfg)),
         event_hub: Arc::new(tx),
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
     };
     let app = app_router(state);
 
@@ -335,3 +339,141 @@ async fn test_api_get_vault_tags() {
     assert_eq!(rust_tag["count"], 2);
     assert_eq!(rust_tag["notes"].as_array().unwrap().len(), 2);
 }
+
+#[tokio::test]
+async fn test_api_mcp_sse_handshake_and_tool_call() {
+    let tmp = tempdir().unwrap();
+    let config_dir = tmp.path().join("config");
+    let vault_dir = tmp.path().join("vault");
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::create_dir_all(&vault_dir).unwrap();
+
+    let note1 = "---\ntitle: Welcome Note\ntags:\n  - intro\n  - help\n---\n# Welcome to MCP";
+    let note2 = "---\ntitle: Help Guide\ntags:\n  - help\n---\n# Help Guide";
+    std::fs::write(vault_dir.join("Welcome.md"), note1).unwrap();
+    std::fs::write(vault_dir.join("Help.md"), note2).unwrap();
+
+    let config_mgr = Arc::new(ConfigManager::new(Some(config_dir)).unwrap());
+    let mut global_cfg = config_mgr.load_or_init().unwrap();
+
+    let nb = NotebookConfig {
+        id: "mcp-nb".to_string(),
+        name: "MCP Test Notebook".to_string(),
+        path: vault_dir.clone(),
+        git: None,
+    };
+    global_cfg.notebooks.push(nb);
+
+    let (tx, _rx) = broadcast::channel(100);
+    let state = AppState {
+        config_manager: config_mgr,
+        global_config: Arc::new(RwLock::new(global_cfg)),
+        event_hub: Arc::new(tx),
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
+    };
+    let app = app_router(state);
+
+    // 1. Initiate GET /mcp
+    let sse_req = Request::builder()
+        .method("GET")
+        .uri("/mcp")
+        .body(Body::empty())
+        .unwrap();
+
+    let sse_res = app.clone().oneshot(sse_req).await.unwrap();
+    assert_eq!(sse_res.status(), StatusCode::OK);
+    let content_type = sse_res.headers().get("content-type").unwrap().to_str().unwrap();
+    assert!(content_type.contains("text/event-stream"));
+
+    let mut body = sse_res.into_body();
+
+    // Read initial endpoint event
+    let frame = body.frame().await.unwrap().unwrap();
+    let data = frame.into_data().unwrap();
+    let text = String::from_utf8(data.to_vec()).unwrap();
+    assert!(text.contains("event: endpoint"));
+    assert!(text.contains("/mcp/message?sessionId="));
+
+    // Extract endpoint URI
+    let endpoint = text
+        .lines()
+        .find(|l| l.starts_with("data: "))
+        .map(|l| l.trim_start_matches("data: ").trim())
+        .unwrap()
+        .to_string();
+
+    // 2. Post initialize
+    let init_req = Request::builder()
+        .method("POST")
+        .uri(&endpoint)
+        .header("content-type", "application/json")
+        .body(Body::from(serde_json::to_string(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {}
+        })).unwrap()))
+        .unwrap();
+
+    let init_res = app.clone().oneshot(init_req).await.unwrap();
+    assert_eq!(init_res.status(), StatusCode::ACCEPTED);
+
+    // Read response from SSE stream
+    let frame = body.frame().await.unwrap().unwrap();
+    let init_data = String::from_utf8(frame.into_data().unwrap().to_vec()).unwrap();
+    assert!(init_data.contains("event: message"));
+    assert!(init_data.contains("\"protocolVersion\":\"2024-11-05\""));
+    assert!(init_data.contains("\"name\":\"newtbook\""));
+
+    // 3. Post tools/list
+    let list_req = Request::builder()
+        .method("POST")
+        .uri(&endpoint)
+        .header("content-type", "application/json")
+        .body(Body::from(serde_json::to_string(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/list",
+            "params": {}
+        })).unwrap()))
+        .unwrap();
+
+    let list_res = app.clone().oneshot(list_req).await.unwrap();
+    assert_eq!(list_res.status(), StatusCode::ACCEPTED);
+
+    let frame = body.frame().await.unwrap().unwrap();
+    let list_data = String::from_utf8(frame.into_data().unwrap().to_vec()).unwrap();
+    assert!(list_data.contains("\"list_notebooks\""));
+    assert!(list_data.contains("\"list_notes\""));
+    assert!(list_data.contains("\"read_note\""));
+    assert!(list_data.contains("\"write_note\""));
+    assert!(list_data.contains("\"list_tags\""));
+    assert!(list_data.contains("\"filter_notes_by_tags\""));
+
+    // 4. Post tools/call for filter_notes_by_tags
+    let call_req = Request::builder()
+        .method("POST")
+        .uri(&endpoint)
+        .header("content-type", "application/json")
+        .body(Body::from(serde_json::to_string(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "filter_notes_by_tags",
+                "arguments": {
+                    "tags": ["help", "intro"]
+                }
+            }
+        })).unwrap()))
+        .unwrap();
+
+    let call_res = app.clone().oneshot(call_req).await.unwrap();
+    assert_eq!(call_res.status(), StatusCode::ACCEPTED);
+
+    let frame = body.frame().await.unwrap().unwrap();
+    let call_data = String::from_utf8(frame.into_data().unwrap().to_vec()).unwrap();
+    assert!(call_data.contains("Welcome.md"));
+    assert!(!call_data.contains("Help.md")); // Help.md does not have 'intro' tag
+}
+

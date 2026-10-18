@@ -7,10 +7,14 @@ use axum::{
         Path, Query, State,
     },
     http::StatusCode,
-    response::IntoResponse,
+    response::{
+        sse::{Event, KeepAlive, Sse},
+        IntoResponse,
+    },
     routing::{get, post},
     Json, Router,
 };
+use futures_util::stream::{self, Stream, StreamExt};
 use serde::{Deserialize, Serialize};
 use crate::config::{ConfigManager, GlobalConfig, NotebookConfig, ResolvedNotebook};
 use crate::git::{CommitRequest, ConflictDetail, GitManager, GitStatusSummary, PullOutcome, ResolveConflictRequest};
@@ -23,6 +27,7 @@ pub struct AppState {
     pub config_manager: Arc<ConfigManager>,
     pub global_config: Arc<RwLock<GlobalConfig>>,
     pub event_hub: EventHub,
+    pub mcp_sessions: crate::mcp::McpSessionManager,
 }
 
 #[derive(Serialize)]
@@ -38,6 +43,8 @@ impl ApiError {
 
 pub fn app_router(state: AppState) -> Router {
     Router::new()
+        .route("/mcp", get(mcp_sse_handler))
+        .route("/mcp/message", post(mcp_message_handler))
         .route("/api/notebooks", get(list_notebooks).post(add_notebook))
         .route("/api/notebooks/:id/tree", get(get_vault_tree))
         .route("/api/notebooks/:id/tags", get(get_vault_tags))
@@ -758,3 +765,65 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
         }
     }
 }
+
+#[derive(Deserialize)]
+pub struct McpMessageQuery {
+    #[serde(rename = "sessionId")]
+    pub session_id: String,
+}
+
+pub async fn mcp_sse_handler(
+    State(state): State<AppState>,
+) -> Result<Sse<impl Stream<Item = Result<Event, std::convert::Infallible>>>, (StatusCode, Json<ApiError>)> {
+    let mcp_enabled = crate::mcp::get_mcp_bool_setting(&state, "enabled", true).await;
+    if !mcp_enabled {
+        return Err((
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(ApiError::new("MCP server is disabled in Newtbook settings")),
+        ));
+    }
+
+    let (session_id, rx) = state.mcp_sessions.create_session().await;
+    let endpoint_url = format!("/mcp/message?sessionId={}", session_id);
+    let initial_event = Ok(Event::default().event("endpoint").data(endpoint_url));
+
+    let stream = stream::unfold((rx, state.clone(), session_id.clone()), |(mut rx, state, session_id)| async move {
+        match rx.recv().await {
+            Some(msg) => {
+                let event = Ok(Event::default().event("message").data(msg));
+                Some((event, (rx, state, session_id)))
+            }
+            None => {
+                state.mcp_sessions.remove_session(&session_id).await;
+                None
+            }
+        }
+    });
+
+    let combined = stream::once(async move { initial_event }).chain(stream);
+
+    Ok(Sse::new(combined).keep_alive(KeepAlive::default()))
+}
+
+pub async fn mcp_message_handler(
+    State(state): State<AppState>,
+    Query(query): Query<McpMessageQuery>,
+    Json(payload): Json<crate::mcp::JsonRpcRequest>,
+) -> Result<StatusCode, (StatusCode, Json<ApiError>)> {
+    if !state.mcp_sessions.has_session(&query.session_id).await {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(ApiError::new(format!("MCP session '{}' not found", query.session_id))),
+        ));
+    }
+
+    if let Some(response) = crate::mcp::dispatch_mcp_request(&state, payload).await {
+        let json_str = serde_json::to_string(&response).map_err(|e| {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(ApiError::new(e.to_string())))
+        })?;
+        state.mcp_sessions.send_to_session(&query.session_id, json_str).await;
+    }
+
+    Ok(StatusCode::ACCEPTED)
+}
+

@@ -34,6 +34,7 @@ async fn main() -> anyhow::Result<()> {
         config_manager: config_manager.clone(),
         global_config: Arc::new(RwLock::new(global_cfg_with_port(&global_config, port))),
         event_hub,
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
     };
 
     let router = app_router(state);

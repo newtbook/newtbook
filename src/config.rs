@@ -120,7 +120,50 @@ pub fn core_setting_definitions() -> Vec<SettingDefinition> {
             min: None,
             max: None,
         },
+        SettingDefinition {
+            namespace: "mcp".to_string(),
+            key: "enabled".to_string(),
+            label: "Enable MCP Server".to_string(),
+            description: "Enable the Model Context Protocol (MCP) server endpoint at /mcp".to_string(),
+            setting_type: SettingType::Boolean,
+            scope: SettingScope::GlobalOnly,
+            default: serde_json::json!(true),
+            options: None,
+            min: None,
+            max: None,
+        },
+        SettingDefinition {
+            namespace: "mcp".to_string(),
+            key: "read_only".to_string(),
+            label: "Read-Only Mode".to_string(),
+            description: "Disallow AI tools from creating or modifying notes".to_string(),
+            setting_type: SettingType::Boolean,
+            scope: SettingScope::GlobalOnly,
+            default: serde_json::json!(false),
+            options: None,
+            min: None,
+            max: None,
+        },
+        SettingDefinition {
+            namespace: "mcp".to_string(),
+            key: "default_notebook".to_string(),
+            label: "Default Notebook".to_string(),
+            description: "Default notebook ID to target when not specified by the MCP client".to_string(),
+            setting_type: SettingType::String,
+            scope: SettingScope::GlobalOnly,
+            default: serde_json::json!(""),
+            options: None,
+            min: None,
+            max: None,
+        },
     ]
+}
+
+pub fn mcp_setting_definitions() -> Vec<SettingDefinition> {
+    core_setting_definitions()
+        .into_iter()
+        .filter(|d| d.namespace == "mcp")
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -513,4 +556,29 @@ mod tests {
         assert_eq!(eval_global_only["core"]["editor_font_size"], serde_json::json!(18));
         assert_eq!(eval_global_only["core"]["default_note"], serde_json::json!("")); // default
     }
+
+    #[test]
+    fn test_mcp_setting_definitions() {
+        let defs = mcp_setting_definitions();
+        assert_eq!(defs.len(), 3);
+
+        let enabled = defs.iter().find(|d| d.key == "enabled").unwrap();
+        assert_eq!(enabled.namespace, "mcp");
+        assert_eq!(enabled.setting_type, SettingType::Boolean);
+        assert_eq!(enabled.scope, SettingScope::GlobalOnly);
+        assert_eq!(enabled.default, serde_json::json!(true));
+
+        let read_only = defs.iter().find(|d| d.key == "read_only").unwrap();
+        assert_eq!(read_only.namespace, "mcp");
+        assert_eq!(read_only.setting_type, SettingType::Boolean);
+        assert_eq!(read_only.scope, SettingScope::GlobalOnly);
+        assert_eq!(read_only.default, serde_json::json!(false));
+
+        let default_nb = defs.iter().find(|d| d.key == "default_notebook").unwrap();
+        assert_eq!(default_nb.namespace, "mcp");
+        assert_eq!(default_nb.setting_type, SettingType::String);
+        assert_eq!(default_nb.scope, SettingScope::GlobalOnly);
+        assert_eq!(default_nb.default, serde_json::json!(""));
+    }
 }
+

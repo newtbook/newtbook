@@ -6,3 +6,4 @@ pub mod plugin;
 pub mod server;
 pub mod vault;
 pub mod watcher;
+pub mod mcp;

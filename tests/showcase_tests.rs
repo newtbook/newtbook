@@ -62,6 +62,7 @@ async fn test_plugin_showcase_page_synchronization_and_api() {
         config_manager: config_mgr,
         global_config: Arc::new(RwLock::new(global_cfg)),
         event_hub: Arc::new(tx),
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
     };
     let app = app_router(state);
 

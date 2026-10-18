@@ -46,6 +46,7 @@ async fn test_e2e_embedded_assets_and_vault_lifecycle() {
         config_manager: config_mgr,
         global_config: Arc::new(RwLock::new(global_cfg)),
         event_hub: Arc::new(tx),
+        mcp_sessions: newtbook::mcp::McpSessionManager::new(),
     };
     let app = app_router(state);
 

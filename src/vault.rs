@@ -219,6 +219,57 @@ pub fn build_tag_index<P: AsRef<Path>>(vault_root: P) -> Result<Vec<TagSummary>,
     Ok(summaries)
 }
 
+/// Enumerates all markdown notes in a vault, extracting relative path, display title, and tags.
+pub fn list_vault_notes<P: AsRef<Path>>(vault_root: P) -> Result<Vec<TagNoteRef>, VaultError> {
+    fn scan(root: &Path, current_dir: &Path, notes: &mut Vec<TagNoteRef>) -> Result<(), VaultError> {
+        if !current_dir.is_dir() {
+            return Ok(());
+        }
+
+        let mut entries = Vec::new();
+        for entry in std::fs::read_dir(current_dir)? {
+            entries.push(entry?);
+        }
+        entries.sort_by_key(|e| e.file_name());
+
+        for entry in entries {
+            let file_name = entry.file_name();
+            let name_str = file_name.to_string_lossy();
+
+            if is_protected_segment(&name_str) || name_str.starts_with('.') {
+                continue;
+            }
+
+            let path = entry.path();
+            let file_type = entry.file_type()?;
+
+            if file_type.is_dir() {
+                scan(root, &path, notes)?;
+            } else if file_type.is_file() && name_str.ends_with(".md") {
+                if let Ok(content) = std::fs::read_to_string(&path) {
+                    let tags = crate::note::extract_tags_from_content(&content);
+                    let rel_path = path
+                        .strip_prefix(root)
+                        .map(|p| p.to_string_lossy().replace('\\', "/"))
+                        .unwrap_or_else(|_| name_str.to_string());
+                    let title = crate::note::extract_title_from_content(&content, &name_str);
+                    notes.push(TagNoteRef {
+                        path: rel_path,
+                        title,
+                        tags,
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    let mut notes = Vec::new();
+    scan(vault_root.as_ref(), vault_root.as_ref(), &mut notes)?;
+    notes.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    Ok(notes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

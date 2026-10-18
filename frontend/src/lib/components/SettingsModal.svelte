@@ -19,12 +19,54 @@
   let activeNamespace = 'core';
   let savingKey = '';
   let saveMessage = '';
+  let copiedSnippet: string | null = null;
 
-  $: namespaces = Array.from(new Set($settingsSchemas.map((s) => s.namespace)));
+  $: namespaces = Array.from(new Set($settingsSchemas.map((s) => s.namespace))).sort((a, b) => {
+    if (a === 'core') return -1;
+    if (b === 'core') return 1;
+    if (a === 'mcp') return -1;
+    if (b === 'mcp') return 1;
+    return a.localeCompare(b);
+  });
   $: currentSchemas = $settingsSchemas.filter((s) => s.namespace === activeNamespace);
+
+  $: mcpEndpointUrl = typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'http://localhost:8080/mcp';
+  $: claudeConfigSnippet = JSON.stringify(
+    {
+      mcpServers: {
+        newtbook: {
+          url: mcpEndpointUrl,
+        },
+      },
+    },
+    null,
+    2
+  );
+  $: cursorConfigSnippet = JSON.stringify(
+    {
+      name: 'newtbook',
+      type: 'sse',
+      url: mcpEndpointUrl,
+    },
+    null,
+    2
+  );
+
+  async function copyToClipboard(text: string, snippetId: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copiedSnippet = snippetId;
+      setTimeout(() => {
+        if (copiedSnippet === snippetId) copiedSnippet = null;
+      }, 2000);
+    } catch (err) {
+      console.error('Failed to copy to clipboard', err);
+    }
+  }
 
   function getNamespaceTitle(ns: string): string {
     if (ns === 'core') return 'Core Editor & Git';
+    if (ns === 'mcp') return '🤖 MCP Server';
     const found = $settingsSchemas.find((s) => s.namespace === ns);
     return `Plugin: ${found?.namespace || ns}`;
   }
@@ -141,6 +183,65 @@
 
         <!-- Setting Items Container -->
         <div class="flex-1 p-6 overflow-y-auto flex flex-col gap-6">
+          {#if activeNamespace === 'mcp'}
+            <!-- MCP Connection & Status Card -->
+            <div class="flex flex-col gap-4 p-5 rounded-xl bg-[#221f1d] border border-emerald-500/30">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">MCP Server Active</span>
+                  <span class="text-[11px] font-mono text-stone-400 bg-stone-800/80 px-2 py-0.5 rounded border border-stone-700/50">
+                    SSE Protocol v2024-11-05
+                  </span>
+                </div>
+                <button
+                  class="text-xs px-2.5 py-1 rounded bg-stone-700 hover:bg-stone-600 text-stone-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  on:click={() => copyToClipboard(mcpEndpointUrl, 'url')}
+                >
+                  <span>{copiedSnippet === 'url' ? '✓ Copied URL' : '📋 Copy URL'}</span>
+                </button>
+              </div>
+
+              <div>
+                <label class="text-[11px] text-stone-400 font-medium uppercase tracking-wider block mb-1">
+                  SSE Endpoint URL
+                </label>
+                <div class="p-2.5 rounded-lg bg-[#161413] border border-stone-800 font-mono text-xs text-emerald-300 break-all select-all">
+                  {mcpEndpointUrl}
+                </div>
+              </div>
+
+              <!-- Client Setup Guides -->
+              <div class="flex flex-col gap-3 pt-2 border-t border-[#383431]/60">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-stone-200">Claude Desktop Config (claude_desktop_config.json):</span>
+                  <button
+                    class="text-[11px] px-2.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors cursor-pointer"
+                    on:click={() => copyToClipboard(claudeConfigSnippet, 'claude')}
+                  >
+                    {copiedSnippet === 'claude' ? '✓ Copied' : 'Copy JSON'}
+                  </button>
+                </div>
+                <pre class="p-3 rounded-lg bg-[#141211] border border-stone-800 text-[11px] font-mono text-stone-300 overflow-x-auto select-all">{claudeConfigSnippet}</pre>
+
+                <div class="flex items-center justify-between mt-2">
+                  <span class="text-xs font-medium text-stone-200">Cursor / Generic SSE Client:</span>
+                  <button
+                    class="text-[11px] px-2.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition-colors cursor-pointer"
+                    on:click={() => copyToClipboard(cursorConfigSnippet, 'cursor')}
+                  >
+                    {copiedSnippet === 'cursor' ? '✓ Copied' : 'Copy JSON'}
+                  </button>
+                </div>
+                <pre class="p-3 rounded-lg bg-[#141211] border border-stone-800 text-[11px] font-mono text-stone-300 overflow-x-auto select-all">{cursorConfigSnippet}</pre>
+              </div>
+            </div>
+
+            <div class="text-xs font-semibold uppercase tracking-wider text-stone-400 pt-2 border-t border-[#383431]/40">
+              Customization Options
+            </div>
+          {/if}
+
           {#if currentSchemas.length === 0}
             <div class="text-sm text-stone-500 py-8 text-center">No settings configured for this category.</div>
           {:else}
