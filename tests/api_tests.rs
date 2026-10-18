@@ -280,3 +280,58 @@ async fn test_api_plugin_log_endpoint() {
     let res = app.oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK);
 }
+
+#[tokio::test]
+async fn test_api_get_vault_tags() {
+    let tmp = tempdir().unwrap();
+    let config_dir = tmp.path().join("config");
+    let vault_dir = tmp.path().join("vault");
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::create_dir_all(&vault_dir).unwrap();
+
+    // Create notes with tags
+    let note1 = "---\ntitle: Note One\ntags:\n  - rust\n  - api\n---\nSome body with #guide.";
+    let note2 = "---\ntitle: Note Two\n---\nOnly body tag here: #rust.";
+    std::fs::write(vault_dir.join("Note1.md"), note1).unwrap();
+    std::fs::write(vault_dir.join("Note2.md"), note2).unwrap();
+
+    let config_mgr = Arc::new(ConfigManager::new(Some(config_dir)).unwrap());
+    let mut global_cfg = config_mgr.load_or_init().unwrap();
+
+    let nb = NotebookConfig {
+        id: "test-nb".to_string(),
+        name: "Test Notebook".to_string(),
+        path: vault_dir.clone(),
+        git: None,
+    };
+    global_cfg.notebooks.push(nb);
+
+    let (tx, _rx) = broadcast::channel(100);
+    let state = AppState {
+        config_manager: config_mgr,
+        global_config: Arc::new(RwLock::new(global_cfg)),
+        event_hub: Arc::new(tx),
+    };
+    let app = app_router(state);
+
+    let req = Request::builder()
+        .method("GET")
+        .uri("/api/notebooks/test-nb/tags")
+        .body(Body::empty())
+        .unwrap();
+
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let body_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    let json: serde_json::Value = serde_json::from_slice(&body_bytes).unwrap();
+    assert!(json.is_array());
+    let tags = json.as_array().unwrap();
+
+    let tag_names: Vec<&str> = tags.iter().map(|t| t["tag"].as_str().unwrap()).collect();
+    assert_eq!(tag_names, vec!["api", "guide", "rust"]);
+
+    let rust_tag = tags.iter().find(|t| t["tag"] == "rust").unwrap();
+    assert_eq!(rust_tag["count"], 2);
+    assert_eq!(rust_tag["notes"].as_array().unwrap().len(), 2);
+}

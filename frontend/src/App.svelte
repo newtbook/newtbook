@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { ConflictDetail, FileNode, GitStatusSummary, NoteDetail, ResolvedNotebook } from './lib/types';
+  import type { ConflictDetail, FileNode, GitStatusSummary, NoteDetail, ResolvedNotebook, TagSummary } from './lib/types';
   import {
     fetchNotebooks,
     addNotebook,
     fetchVaultTree,
+    fetchTags,
     fetchNote,
     saveNote,
     deleteNote,
@@ -18,6 +19,7 @@
   import Editor from './lib/components/Editor.svelte';
   import FrontmatterPanel from './lib/components/FrontmatterPanel.svelte';
   import NoteHeader from './lib/components/NoteHeader.svelte';
+  import TagResultsView from './lib/components/TagResultsView.svelte';
   import GitBar from './lib/components/GitBar.svelte';
   import ConflictModal from './lib/components/ConflictModal.svelte';
   import SettingsModal from './lib/components/SettingsModal.svelte';
@@ -28,6 +30,8 @@
   let notebooks: ResolvedNotebook[] = [];
   let activeNotebook: ResolvedNotebook | null = null;
   let fileTree: FileNode[] = [];
+  let tags: TagSummary[] = [];
+  let selectedTags: string[] = [];
   let activeNotePath = '';
   let activeNote: NoteDetail | null = null;
   let activeFrontmatter: string | undefined = undefined;
@@ -62,16 +66,148 @@
     ? String(parsedFrontmatter.title)
     : (activeNotePath.split('/').pop()?.replace(/\.md$/, '') || 'Untitled');
 
+  function buildUrl(vaultId?: string, notePath?: string, activeTags?: string[]): string {
+    const vId = vaultId || activeNotebook?.id;
+    if (!vId) return '/';
+
+    if (activeTags && activeTags.length > 0) {
+      const encodedTags = encodeURIComponent(activeTags.join(','));
+      return `/vault/${encodeURIComponent(vId)}?tags=${encodedTags}`;
+    }
+
+    if (notePath) {
+      return `/vault/${encodeURIComponent(vId)}/notes/${encodeURI(notePath)}`;
+    }
+
+    return `/vault/${encodeURIComponent(vId)}`;
+  }
+
+  function pushStateUrl(opts: { notePath?: string; tags?: string[] }) {
+    if (!activeNotebook) return;
+    const url = buildUrl(activeNotebook.id, opts.notePath, opts.tags);
+    if (window.location.pathname + window.location.search !== url) {
+      window.history.pushState(
+        { notebookId: activeNotebook.id, notePath: opts.notePath, tags: opts.tags },
+        '',
+        url
+      );
+    }
+  }
+
+  function replaceStateUrl(opts: { notePath?: string; tags?: string[] }) {
+    if (!activeNotebook) return;
+    const url = buildUrl(activeNotebook.id, opts.notePath, opts.tags);
+    window.history.replaceState(
+      { notebookId: activeNotebook.id, notePath: opts.notePath, tags: opts.tags },
+      '',
+      url
+    );
+  }
+
+  function parseRoute(): { vaultId?: string; notePath?: string; tags?: string[] } {
+    const pathname = window.location.pathname;
+    const searchParams = new URLSearchParams(window.location.search);
+
+    const tagsParam = searchParams.get('tags');
+    const tags = tagsParam
+      ? tagsParam
+          .split(',')
+          .map((t) => decodeURIComponent(t.trim()))
+          .filter(Boolean)
+      : undefined;
+
+    // Pattern: /vault/:vaultId/notes/:notePath
+    const noteMatch = pathname.match(/^\/vault\/([^/]+)\/notes\/(.+)$/);
+    if (noteMatch) {
+      const vaultId = decodeURIComponent(noteMatch[1]);
+      const notePath = decodeURI(noteMatch[2]);
+      return { vaultId, notePath, tags };
+    }
+
+    // Pattern: /vault/:vaultId
+    const vaultMatch = pathname.match(/^\/vault\/([^/]+)/);
+    if (vaultMatch) {
+      const vaultId = decodeURIComponent(vaultMatch[1]);
+      return { vaultId, tags };
+    }
+
+    return { tags };
+  }
+
+  async function handleRouteFromLocation(isInitial = false) {
+    const route = parseRoute();
+    const targetVaultId = route.vaultId || notebooks[0]?.id;
+    if (!targetVaultId) return;
+
+    if (!activeNotebook || activeNotebook.id !== targetVaultId) {
+      await selectNotebook(targetVaultId, route.notePath, route.tags, !isInitial);
+    } else {
+      if (route.tags && route.tags.length > 0) {
+        selectedTags = route.tags;
+      } else {
+        selectedTags = [];
+        if (route.notePath && route.notePath !== activeNotePath) {
+          await selectNote(route.notePath, !isInitial);
+        }
+      }
+    }
+  }
+
+  async function refreshTags() {
+    if (activeNotebook) {
+      try {
+        tags = await fetchTags(activeNotebook.id);
+      } catch (e) {
+        console.error('Failed to fetch tags:', e);
+        tags = [];
+      }
+    } else {
+      tags = [];
+    }
+  }
+
+  function handleToggleTag(tag: string) {
+    if (selectedTags.includes(tag)) {
+      selectedTags = selectedTags.filter((t) => t !== tag);
+    } else {
+      selectedTags = [...selectedTags, tag];
+    }
+    if (selectedTags.length > 0) {
+      pushStateUrl({ tags: selectedTags });
+    } else if (activeNotePath) {
+      pushStateUrl({ notePath: activeNotePath });
+    } else {
+      pushStateUrl({});
+    }
+  }
+
+  function handleRemoveTag(tag: string) {
+    handleToggleTag(tag);
+  }
+
+  function handleClearTags() {
+    selectedTags = [];
+    if (activeNotePath) {
+      pushStateUrl({ notePath: activeNotePath });
+    } else {
+      pushStateUrl({});
+    }
+  }
+
   onMount(async () => {
     try {
       notebooks = await fetchNotebooks();
       if (notebooks.length > 0) {
-        await selectNotebook(notebooks[0].id);
+        await handleRouteFromLocation(true);
       } else {
         await refreshSettings();
       }
       setupWebSocket();
       pluginRegistry.loadInstalledPlugins();
+
+      window.addEventListener('popstate', async () => {
+        await handleRouteFromLocation(false);
+      });
     } catch (err) {
       console.error('Initialization error:', err);
     }
@@ -98,8 +234,9 @@
         }
 
         if (activeNotebook && change.notebook_id === activeNotebook.id) {
-          // Refresh tree
+          // Refresh tree and tags
           fileTree = await fetchVaultTree(activeNotebook.id);
+          await refreshTags();
           await refreshGitStatus();
 
           // If current note was updated remotely
@@ -131,24 +268,48 @@
     }
   }
 
-  async function selectNotebook(id: string) {
+  async function selectNotebook(
+    id: string,
+    initialNotePath?: string,
+    initialTags?: string[],
+    shouldPushState = true
+  ) {
     activeNotebook = notebooks.find((n) => n.id === id) || null;
     if (!activeNotebook) return;
     await refreshSettings(id);
     fileTree = await fetchVaultTree(id);
+    await refreshTags();
     await refreshGitStatus();
 
-    // Open default note or first file if available
-    if (activeNotebook.default_note) {
-      await selectNote(activeNotebook.default_note);
+    // Open tag view or initial note or default note
+    if (initialTags && initialTags.length > 0) {
+      selectedTags = initialTags;
+      if (shouldPushState) {
+        pushStateUrl({ tags: selectedTags });
+      } else {
+        replaceStateUrl({ tags: selectedTags });
+      }
+    } else if (initialNotePath) {
+      selectedTags = [];
+      await selectNote(initialNotePath, shouldPushState);
+    } else if (activeNotebook.default_note) {
+      selectedTags = [];
+      await selectNote(activeNotebook.default_note, shouldPushState);
     } else if (fileTree.length > 0) {
+      selectedTags = [];
       const first = findFirstFile(fileTree);
-      if (first) await selectNote(first);
+      if (first) await selectNote(first, shouldPushState);
     } else {
+      selectedTags = [];
       activeNote = null;
       activeNotePath = '';
       activeFrontmatter = undefined;
       activeBody = '';
+      if (shouldPushState) {
+        pushStateUrl({});
+      } else {
+        replaceStateUrl({});
+      }
     }
   }
 
@@ -163,7 +324,7 @@
     return null;
   }
 
-  async function selectNote(path: string) {
+  async function selectNote(path: string, shouldPushState = true) {
     if (!activeNotebook) return;
     try {
       activeNotePath = path;
@@ -171,6 +332,11 @@
       activeFrontmatter = activeNote.frontmatter_yaml ?? undefined;
       activeBody = activeNote.body ?? '';
       saveStatus = 'Saved';
+      if (shouldPushState) {
+        pushStateUrl({ notePath: path });
+      } else {
+        replaceStateUrl({ notePath: path });
+      }
     } catch (err) {
       console.error('Failed to load note:', err);
     }
@@ -384,7 +550,10 @@
       <span class="font-bold text-xs tracking-wider uppercase text-emerald-400">Newtbook</span>
       <span class="text-xs text-[#78716c]">/</span>
       <span class="text-xs text-[#d6d3d1] font-medium">{activeNotebook ? activeNotebook.name : 'No Vault Selected'}</span>
-      {#if activeNotePath}
+      {#if selectedTags.length > 0}
+        <span class="text-xs text-[#78716c]">/</span>
+        <span class="text-xs text-emerald-400 font-mono">tags ({selectedTags.map(t => '#' + t).join(', ')})</span>
+      {:else if activeNotePath}
         <span class="text-xs text-[#78716c]">/</span>
         <span class="text-xs text-[#f5f5f4]">{activeNotePath}</span>
       {/if}
@@ -402,16 +571,34 @@
       activeNotebookId={activeNotebook ? activeNotebook.id : ''}
       {fileTree}
       {activeNotePath}
+      {tags}
+      {selectedTags}
       onSelectNotebook={selectNotebook}
-      onSelectNote={selectNote}
+      onSelectNote={(path) => {
+        selectedTags = [];
+        selectNote(path);
+      }}
       onCreateNote={handleCreateNote}
       onAddNotebook={handleAddNotebook}
+      onToggleTag={handleToggleTag}
+      onClearTags={handleClearTags}
       onOpenSettings={() => (showSettingsModal = true)}
     />
 
     <!-- Main Note View & Editor -->
     <main class="flex-1 flex flex-col overflow-hidden bg-[#1c1917]">
-      {#if activeNote}
+      {#if selectedTags.length > 0}
+        <TagResultsView
+          {tags}
+          {selectedTags}
+          onSelectNote={(path) => {
+            selectedTags = [];
+            selectNote(path);
+          }}
+          onRemoveTag={handleRemoveTag}
+          onClearTags={handleClearTags}
+        />
+      {:else if activeNote}
         <div class="flex-1 overflow-y-auto px-8 py-6 max-w-4xl w-full mx-auto">
           <!-- Note Header with Kebab Menu & Page Actions -->
           <NoteHeader

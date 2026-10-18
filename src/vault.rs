@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -12,6 +13,20 @@ pub enum VaultError {
     NotFound(String),
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TagNoteRef {
+    pub path: String,
+    pub title: String,
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TagSummary {
+    pub tag: String,
+    pub count: usize,
+    pub notes: Vec<TagNoteRef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -129,6 +144,81 @@ pub fn build_file_tree<P: AsRef<Path>>(vault_root: P) -> Result<Vec<FileNode>, V
     scan_dir(vault_root.as_ref(), vault_root.as_ref())
 }
 
+/// Recursively scans all `.md` notes in the vault and builds an aggregated tag index.
+pub fn build_tag_index<P: AsRef<Path>>(vault_root: P) -> Result<Vec<TagSummary>, VaultError> {
+    fn scan_notes(
+        root: &Path,
+        current_dir: &Path,
+        tag_map: &mut BTreeMap<String, Vec<TagNoteRef>>,
+    ) -> Result<(), VaultError> {
+        if !current_dir.is_dir() {
+            return Ok(());
+        }
+
+        let mut entries = Vec::new();
+        for entry in std::fs::read_dir(current_dir)? {
+            let entry = entry?;
+            entries.push(entry);
+        }
+
+        // Sort entries deterministically
+        entries.sort_by_key(|e| e.file_name());
+
+        for entry in entries {
+            let file_name = entry.file_name();
+            let name_str = file_name.to_string_lossy();
+
+            if is_protected_segment(&name_str) || name_str.starts_with('.') {
+                continue;
+            }
+
+            let path = entry.path();
+            let file_type = entry.file_type()?;
+
+            if file_type.is_dir() {
+                scan_notes(root, &path, tag_map)?;
+            } else if file_type.is_file() && name_str.ends_with(".md") {
+                if let Ok(content) = std::fs::read_to_string(&path) {
+                    let tags = crate::note::extract_tags_from_content(&content);
+                    if !tags.is_empty() {
+                        let rel_path = path
+                            .strip_prefix(root)
+                            .map(|p| p.to_string_lossy().replace('\\', "/"))
+                            .unwrap_or_else(|_| name_str.to_string());
+                        let title = crate::note::extract_title_from_content(&content, &name_str);
+                        let note_ref = TagNoteRef {
+                            path: rel_path,
+                            title,
+                            tags: tags.clone(),
+                        };
+
+                        for tag in tags {
+                            tag_map.entry(tag).or_default().push(note_ref.clone());
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    let mut tag_map = BTreeMap::new();
+    scan_notes(vault_root.as_ref(), vault_root.as_ref(), &mut tag_map)?;
+
+    let mut summaries = Vec::new();
+    for (tag, mut notes) in tag_map {
+        notes.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+        summaries.push(TagSummary {
+            count: notes.len(),
+            tag,
+            notes,
+        });
+    }
+
+    Ok(summaries)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,5 +287,39 @@ mod tests {
         // Valid safe note path
         let safe = resolve_safe_path(root, "Daily/2026-10-17.md").unwrap();
         assert_eq!(safe, root.join("Daily").join("2026-10-17.md"));
+    }
+
+    #[test]
+    fn test_build_tag_index() {
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+
+        let note1 = "---\ntitle: Project Alpha\ntags:\n  - project\n  - rust\n---\nSome text with #guide.";
+        let note2 = "---\ntitle: Project Beta\ntags: project, web\n---\nMore notes #rust.";
+        let note3 = "# No Tags Here\nJust plain notes.";
+
+        std::fs::create_dir_all(root.join("Work")).unwrap();
+        std::fs::write(root.join("Work").join("Alpha.md"), note1).unwrap();
+        std::fs::write(root.join("Beta.md"), note2).unwrap();
+        std::fs::write(root.join("Untagged.md"), note3).unwrap();
+
+        let index = build_tag_index(root).unwrap();
+
+        let tags: Vec<&str> = index.iter().map(|s| s.tag.as_str()).collect();
+        assert_eq!(tags, vec!["guide", "project", "rust", "web"]);
+
+        let project_summary = index.iter().find(|s| s.tag == "project").unwrap();
+        assert_eq!(project_summary.count, 2);
+        assert_eq!(project_summary.notes.len(), 2);
+        let project_paths: Vec<&str> = project_summary.notes.iter().map(|n| n.path.as_str()).collect();
+        assert!(project_paths.contains(&"Work/Alpha.md"));
+        assert!(project_paths.contains(&"Beta.md"));
+
+        let rust_summary = index.iter().find(|s| s.tag == "rust").unwrap();
+        assert_eq!(rust_summary.count, 2);
+
+        let guide_summary = index.iter().find(|s| s.tag == "guide").unwrap();
+        assert_eq!(guide_summary.count, 1);
+        assert_eq!(guide_summary.notes[0].title, "Project Alpha");
     }
 }

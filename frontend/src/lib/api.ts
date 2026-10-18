@@ -1,4 +1,4 @@
-import type { ConflictDetail, FileNode, GitStatusSummary, NoteDetail, ResolvedNotebook } from './types';
+import type { ConflictDetail, FileNode, GitStatusSummary, NoteDetail, ResolvedNotebook, TagSummary } from './types';
 
 export async function fetchNotebooks(): Promise<ResolvedNotebook[]> {
   const res = await fetch('/api/notebooks');
@@ -19,6 +19,12 @@ export async function addNotebook(name: string, path: string): Promise<ResolvedN
 export async function fetchVaultTree(notebookId: string): Promise<FileNode[]> {
   const res = await fetch(`/api/notebooks/${notebookId}/tree`);
   if (!res.ok) throw new Error('Failed to fetch file tree');
+  return res.json();
+}
+
+export async function fetchTags(notebookId: string): Promise<TagSummary[]> {
+  const res = await fetch(`/api/notebooks/${notebookId}/tags`);
+  if (!res.ok) throw new Error('Failed to fetch tags');
   return res.json();
 }
 

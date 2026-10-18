@@ -1,15 +1,22 @@
 <script lang="ts">
-  import type { FileNode, ResolvedNotebook } from '../types';
+  import type { FileNode, ResolvedNotebook, TagSummary } from '../types';
 
   export let notebooks: ResolvedNotebook[] = [];
   export let activeNotebookId: string = '';
   export let fileTree: FileNode[] = [];
   export let activeNotePath: string = '';
+  export let tags: TagSummary[] = [];
+  export let selectedTags: string[] = [];
   export let onSelectNotebook: (id: string) => void;
   export let onSelectNote: (path: string) => void;
   export let onCreateNote: (name: string) => void;
   export let onAddNotebook: (name: string, path: string) => void;
+  export let onToggleTag: (tag: string) => void = () => {};
+  export let onClearTags: () => void = () => {};
   export let onOpenSettings: () => void = () => {};
+
+  let isFilesOpen = true;
+  let isTagsOpen = true;
 
   let newNoteName = '';
   let showNewNoteModal = false;
@@ -139,38 +146,116 @@
     </div>
   {/if}
 
-  <!-- File Tree Explorer -->
-  <div class="flex-1 overflow-y-auto py-2">
-    {#if fileTree.length === 0}
-      <div class="px-4 py-8 text-center text-xs text-[#78716c]">
-        Vault is empty.<br />Create a note to get started.
-      </div>
-    {:else}
-      {#each fileTree as node (node.path)}
-        {#if node.is_dir}
-          <div class="px-3 py-1 text-xs font-semibold text-[#a8a29e] uppercase tracking-wider">
-            📁 {node.name}
-          </div>
-          {#if node.children}
-            {#each node.children as child (child.path)}
-              <button
-                class="w-full text-left pl-7 pr-3 py-1.5 text-xs truncate flex items-center gap-1.5 hover:bg-[#292524] cursor-pointer {activeNotePath === child.path ? 'bg-[#292524] text-emerald-400 font-medium' : 'text-[#d6d3d1]'}"
-                on:click={() => onSelectNote(child.path)}
-              >
-                📄 {child.name.replace(/\.md$/, '')}
-              </button>
+  <!-- Accordion Sections Explorer -->
+  <div class="flex-1 overflow-y-auto flex flex-col">
+    <!-- Section: FILES -->
+    <div class="border-b border-[#383431]/40">
+      <button
+        class="w-full bg-[#1c1917]/70 px-3 py-1.5 text-[11px] font-semibold text-[#a8a29e] uppercase tracking-wider flex items-center justify-between hover:bg-[#252220] transition-colors cursor-pointer select-none"
+        on:click={() => (isFilesOpen = !isFilesOpen)}
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="text-[9px] text-[#78716c]">{isFilesOpen ? '▼' : '▶'}</span>
+          <span>Files</span>
+        </div>
+      </button>
+
+      {#if isFilesOpen}
+        <div class="py-1">
+          {#if fileTree.length === 0}
+            <div class="px-4 py-4 text-center text-xs text-[#78716c]">
+              Vault is empty.<br />Create a note to get started.
+            </div>
+          {:else}
+            {#each fileTree as node (node.path)}
+              {#if node.is_dir}
+                <div class="px-3 py-1 text-xs font-semibold text-[#a8a29e] uppercase tracking-wider">
+                  📁 {node.name}
+                </div>
+                {#if node.children}
+                  {#each node.children as child (child.path)}
+                    <button
+                      class="w-full text-left pl-7 pr-3 py-1.5 text-xs truncate flex items-center gap-1.5 hover:bg-[#292524] cursor-pointer {activeNotePath === child.path && selectedTags.length === 0 ? 'bg-[#292524] text-emerald-400 font-medium' : 'text-[#d6d3d1]'}"
+                      on:click={() => onSelectNote(child.path)}
+                    >
+                      📄 {child.name.replace(/\.md$/, '')}
+                    </button>
+                  {/each}
+                {/if}
+              {:else}
+                <button
+                  class="w-full text-left px-3 py-1.5 text-xs truncate flex items-center gap-1.5 hover:bg-[#292524] cursor-pointer {activeNotePath === node.path && selectedTags.length === 0 ? 'bg-[#292524] text-emerald-400 font-medium' : 'text-[#d6d3d1]'}"
+                  on:click={() => onSelectNote(node.path)}
+                >
+                  📄 {node.name.replace(/\.md$/, '')}
+                </button>
+              {/if}
             {/each}
           {/if}
-        {:else}
+        </div>
+      {/if}
+    </div>
+
+    <!-- Section: TAGS -->
+    <div class="flex-1 flex flex-col min-h-0 border-b border-[#383431]/40">
+      <div
+        class="bg-[#1c1917]/70 px-3 py-1.5 text-[11px] font-semibold text-[#a8a29e] uppercase tracking-wider flex items-center justify-between hover:bg-[#252220] transition-colors cursor-pointer select-none"
+        on:click={() => (isTagsOpen = !isTagsOpen)}
+        role="button"
+        tabindex="0"
+        on:keydown={(e) => e.key === 'Enter' && (isTagsOpen = !isTagsOpen)}
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="text-[9px] text-[#78716c]">{isTagsOpen ? '▼' : '▶'}</span>
+          <span>Tags</span>
+          <span class="text-[10px] text-[#78716c] font-mono">({tags.length})</span>
+        </div>
+        {#if selectedTags.length > 0}
           <button
-            class="w-full text-left px-3 py-1.5 text-xs truncate flex items-center gap-1.5 hover:bg-[#292524] cursor-pointer {activeNotePath === node.path ? 'bg-[#292524] text-emerald-400 font-medium' : 'text-[#d6d3d1]'}"
-            on:click={() => onSelectNote(node.path)}
+            class="text-[10px] text-emerald-400 hover:text-emerald-300 font-normal lowercase tracking-normal hover:underline cursor-pointer"
+            on:click|stopPropagation={onClearTags}
+            title="Clear active tag filters"
           >
-            📄 {node.name.replace(/\.md$/, '')}
+            clear ({selectedTags.length})
           </button>
         {/if}
-      {/each}
-    {/if}
+      </div>
+
+      {#if isTagsOpen}
+        <div class="py-1 overflow-y-auto flex-1">
+          {#if tags.length === 0}
+            <div class="px-4 py-4 text-center text-xs text-[#78716c]">
+              No tags found in vault.
+            </div>
+          {:else}
+            <div class="px-1 space-y-0.5">
+              {#each tags as item (item.tag)}
+                {@const isSelected = selectedTags.includes(item.tag)}
+                <button
+                  type="button"
+                  class="w-full text-left px-2.5 py-1 text-xs rounded truncate flex items-center justify-between gap-1.5 hover:bg-[#292524] cursor-pointer transition-colors {isSelected ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-800/40 font-medium' : 'text-[#d6d3d1]'}"
+                  on:click={() => onToggleTag(item.tag)}
+                >
+                  <div class="flex items-center gap-2 truncate">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      class="accent-emerald-500 rounded cursor-pointer pointer-events-none w-3.5 h-3.5"
+                      tabindex="-1"
+                      readonly
+                    />
+                    <span class="truncate font-mono">#{item.tag}</span>
+                  </div>
+                  <span class="text-[10px] text-[#78716c] font-mono bg-[#1c1917] px-1.5 py-0.2 rounded border border-[#383431]/60 flex-shrink-0">
+                    {item.count}
+                  </span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </div>
   </div>
 
   <!-- Footer Settings Button -->

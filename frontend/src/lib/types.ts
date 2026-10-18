@@ -28,6 +28,19 @@ export interface NoteDetail {
   body: string;
   created_at?: string;
   updated_at?: string;
+  tags?: string[];
+}
+
+export interface TagNoteRef {
+  path: string;
+  title: string;
+  tags: string[];
+}
+
+export interface TagSummary {
+  tag: string;
+  count: number;
+  notes: TagNoteRef[];
 }
 
 export interface GitStatusSummary {

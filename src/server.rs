@@ -40,6 +40,7 @@ pub fn app_router(state: AppState) -> Router {
     Router::new()
         .route("/api/notebooks", get(list_notebooks).post(add_notebook))
         .route("/api/notebooks/:id/tree", get(get_vault_tree))
+        .route("/api/notebooks/:id/tags", get(get_vault_tags))
         .route("/api/notebooks/:id/notes/*path", get(get_note).put(put_note).delete(remove_note))
         .route("/api/notebooks/:id/rename", post(rename_item))
         .route("/api/notebooks/:id/git/status", get(get_git_status))
@@ -141,6 +142,20 @@ pub async fn get_vault_tree(
         )
     })?;
     Ok(Json(tree))
+}
+
+pub async fn get_vault_tags(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, (StatusCode, Json<ApiError>)> {
+    let nb = find_notebook(&state, &id).await?;
+    let tags = crate::vault::build_tag_index(&nb.path).map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ApiError::new(e.to_string())),
+        )
+    })?;
+    Ok(Json(tags))
 }
 
 pub async fn get_note(
