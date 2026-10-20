@@ -28,4 +28,4 @@
 ## 4. Verification and Live Testing
 
 - [x] 4.1 Run `cargo test` to verify all backend unit and integration tests pass
-- [ ] 4.2 Verify via browser or Playwright on `http://localhost:8080/` that the Showcase vault loads, displays notes and images, renders plugin-contributed pages, and navigates wikilinks with zero console errors
+- [x] 4.2 Verify via browser or Playwright on `http://localhost:8080/` that the Showcase vault loads, displays notes and images, renders plugin-contributed pages, and navigates wikilinks with zero console errors
