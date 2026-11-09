@@ -9,6 +9,8 @@ import {
 import { type Extension, RangeSetBuilder } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import { pluginRegistry } from '../plugins/registry';
+import { isDiagramLanguage } from './diagrams/registry';
+import { DiagramContainerWidget } from './diagrams/DiagramContainerWidget';
 
 class CheckboxWidget extends WidgetType {
   constructor(readonly checked: boolean, readonly pos: number) {
@@ -494,6 +496,56 @@ export function createLivePreviewPlugin(onNavigate: (target: string) => void): E
                 // Extract language tag from opening line
                 const langMatch = firstLine.text.match(/^```([a-zA-Z0-9_+#.-]*)/);
                 const lang = langMatch && langMatch[1] ? langMatch[1].trim() : '';
+
+                // Check for built-in client-side diagram languages
+                if (isDiagramLanguage(lang)) {
+                  if (!cursorTouches && hasClosingFence) {
+                    const codeStart = Math.min(firstLine.to + 1, view.state.doc.length);
+                    const codeEnd = Math.max(codeStart, endLine.from - 1);
+                    const codeText = view.state.doc.sliceString(codeStart, codeEnd);
+
+                    // 1. Replace opening line with DiagramContainerWidget
+                    inlineDecorations.push({
+                      from: firstLine.from,
+                      to: firstLine.to,
+                      deco: Decoration.replace({
+                        widget: new DiagramContainerWidget(lang, codeText, node.from, node.to),
+                      }),
+                    });
+                    if (!seenLines.has(firstLine.from)) {
+                      seenLines.add(firstLine.from);
+                      lineDecorations.push({
+                        pos: firstLine.from,
+                        deco: Decoration.line({
+                          attributes: { class: 'cm-custom-codeblock-line' },
+                        }),
+                      });
+                    }
+
+                    // 2. Hide inner and closing fence lines
+                    let curNum = firstLine.number + 1;
+                    while (curNum <= endLine.number) {
+                      const curLine = view.state.doc.line(curNum);
+                      inlineDecorations.push({
+                        from: curLine.from,
+                        to: curLine.to,
+                        deco: Decoration.replace({}),
+                      });
+                      if (!seenLines.has(curLine.from)) {
+                        seenLines.add(curLine.from);
+                        lineDecorations.push({
+                          pos: curLine.from,
+                          deco: Decoration.line({
+                            attributes: { class: 'cm-custom-codeblock-hidden' },
+                          }),
+                        });
+                      }
+                      curNum++;
+                    }
+
+                    return false;
+                  }
+                }
 
                 if (!cursorTouches && hasClosingFence) {
                   // View mode:

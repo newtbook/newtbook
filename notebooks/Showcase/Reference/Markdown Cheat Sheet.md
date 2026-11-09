@@ -64,4 +64,34 @@ A concise reference guide for markdown syntax supported in Newtbook.
 ---
 ```
 
+---
+
+## Diagrams & Charts
+```markdown
+```mermaid
+graph LR
+    A --> B
+```
+
+```dot
+digraph G {
+    A -> B;
+}
+```
+
+```chart
+type: bar
+data:
+  labels: [Q1, Q2]
+  datasets: [{ label: Metric, data: [10, 20] }]
+```
+
+```excalidraw
+{ "elements": [...] }
+```
+```
+See [[07 - Diagrams & Visualizations|Diagrams & Visualizations Guide]] for rich working examples.
+
+---
+
 Return to [[00 - Start Here|Start Here]].

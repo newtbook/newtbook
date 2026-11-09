@@ -23,6 +23,8 @@
   import GitBar from './lib/components/GitBar.svelte';
   import ConflictModal from './lib/components/ConflictModal.svelte';
   import SettingsModal from './lib/components/SettingsModal.svelte';
+  import DiagramLightboxModal from './lib/components/DiagramLightboxModal.svelte';
+  import ExcalidrawModal from './lib/components/ExcalidrawModal.svelte';
   import { pluginRegistry } from './lib/plugins/registry';
   import { refreshSettings, notifySettingChange } from './lib/stores/settings';
   import { load as parseYaml, dump as dumpYaml } from 'js-yaml';
@@ -670,4 +672,10 @@
     {activeNotebook}
     onClose={() => (showSettingsModal = false)}
   />
+
+  <!-- Diagram Lightbox Modal -->
+  <DiagramLightboxModal />
+
+  <!-- Excalidraw Whiteboard Modal -->
+  <ExcalidrawModal />
 </div>
