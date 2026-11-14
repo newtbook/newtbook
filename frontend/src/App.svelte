@@ -38,6 +38,7 @@
   let activeNote: NoteDetail | null = null;
   let activeFrontmatter: string | undefined = undefined;
   let activeBody = '';
+  let isSidebarOpen = true;
   let saveStatus = 'Ready';
   let saveTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -198,6 +199,9 @@
 
   onMount(async () => {
     try {
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        isSidebarOpen = false;
+      }
       notebooks = await fetchNotebooks();
       if (notebooks.length > 0) {
         await handleRouteFromLocation(true);
@@ -546,49 +550,77 @@
 
 <div class="h-screen w-screen flex flex-col bg-[#1c1917] text-[#f5f5f4] overflow-hidden">
   <!-- Top App Bar -->
-  <header class="h-11 border-b border-[#383431] flex items-center px-4 justify-between bg-[#201d1b] select-none">
-    <div class="flex items-center gap-3">
-      <img src="/logo.svg" alt="Newtbook" class="logo-icon w-6 h-6 object-contain" style="width: 24px; height: 24px; max-width: 24px; max-height: 24px;" />
-      <span class="font-bold text-xs tracking-wider uppercase text-emerald-400">Newtbook</span>
-      <span class="text-xs text-[#78716c]">/</span>
-      <span class="text-xs text-[#d6d3d1] font-medium">{activeNotebook ? activeNotebook.name : 'No Vault Selected'}</span>
+  <header class="h-11 border-b border-[#383431] flex items-center px-3 sm:px-4 justify-between bg-[#201d1b] select-none">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <!-- Mobile Sidebar Toggle -->
+      <button
+        type="button"
+        class="p-1 rounded text-[#a8a29e] hover:text-white hover:bg-[#2c2826] transition-colors cursor-pointer md:hidden shrink-0"
+        onclick={() => (isSidebarOpen = !isSidebarOpen)}
+        title="Toggle Sidebar"
+        aria-label="Toggle Sidebar"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <img src="/logo.svg" alt="Newtbook" class="logo-icon w-6 h-6 object-contain shrink-0" style="width: 24px; height: 24px; max-width: 24px; max-height: 24px;" />
+      <span class="font-bold text-xs tracking-wider uppercase text-emerald-400 shrink-0">Newtbook</span>
+      <span class="text-xs text-[#78716c] shrink-0">/</span>
+      <span class="text-xs text-[#d6d3d1] font-medium truncate">{activeNotebook ? activeNotebook.name : 'No Vault Selected'}</span>
       {#if selectedTags.length > 0}
-        <span class="text-xs text-[#78716c]">/</span>
-        <span class="text-xs text-emerald-400 font-mono">tags ({selectedTags.map(t => '#' + t).join(', ')})</span>
+        <span class="text-xs text-[#78716c] shrink-0">/</span>
+        <span class="text-xs text-emerald-400 font-mono truncate">tags ({selectedTags.map(t => '#' + t).join(', ')})</span>
       {:else if activeNotePath}
-        <span class="text-xs text-[#78716c]">/</span>
-        <span class="text-xs text-[#f5f5f4]">{activeNotePath}</span>
+        <span class="text-xs text-[#78716c] shrink-0">/</span>
+        <span class="text-xs text-[#f5f5f4] truncate">{activeNotePath}</span>
       {/if}
     </div>
-    <div class="flex items-center gap-4 text-xs text-[#a8a29e]">
+    <div class="flex items-center gap-4 text-xs text-[#a8a29e] shrink-0">
       <span>{saveStatus}</span>
     </div>
   </header>
 
   <!-- Workspace Body -->
-  <div class="flex-1 flex overflow-hidden">
-    <!-- Sidebar -->
-    <Sidebar
-      {notebooks}
-      activeNotebookId={activeNotebook ? activeNotebook.id : ''}
-      {fileTree}
-      {activeNotePath}
-      {tags}
-      {selectedTags}
-      onSelectNotebook={selectNotebook}
-      onSelectNote={(path) => {
-        selectedTags = [];
-        selectNote(path);
-      }}
-      onCreateNote={handleCreateNote}
-      onAddNotebook={handleAddNotebook}
-      onToggleTag={handleToggleTag}
-      onClearTags={handleClearTags}
-      onOpenSettings={() => (showSettingsModal = true)}
-    />
+  <div class="flex-1 flex overflow-hidden relative">
+    <!-- Mobile Backdrop -->
+    {#if isSidebarOpen}
+      <button
+        type="button"
+        class="fixed inset-0 top-11 bg-black/60 z-30 md:hidden cursor-pointer"
+        onclick={() => (isSidebarOpen = false)}
+        aria-label="Close sidebar"
+      ></button>
+    {/if}
+
+    <!-- Sidebar (Drawer on Mobile, Docked on Desktop) -->
+    <div class="{isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'} fixed inset-y-0 left-0 top-11 z-40 md:static md:top-auto md:z-auto transition-transform duration-200 ease-in-out h-[calc(100%-44px)] md:h-full shrink-0 shadow-2xl md:shadow-none">
+      <Sidebar
+        {notebooks}
+        activeNotebookId={activeNotebook ? activeNotebook.id : ''}
+        {fileTree}
+        {activeNotePath}
+        {tags}
+        {selectedTags}
+        onSelectNotebook={selectNotebook}
+        onSelectNote={(path) => {
+          selectedTags = [];
+          selectNote(path);
+          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+            isSidebarOpen = false;
+          }
+        }}
+        onCreateNote={handleCreateNote}
+        onAddNotebook={handleAddNotebook}
+        onToggleTag={handleToggleTag}
+        onClearTags={handleClearTags}
+        onOpenSettings={() => (showSettingsModal = true)}
+      />
+    </div>
 
     <!-- Main Note View & Editor -->
-    <main class="flex-1 flex flex-col overflow-hidden bg-[#1c1917]">
+    <main class="flex-1 flex flex-col overflow-hidden bg-[#1c1917] w-full min-w-0">
       {#if selectedTags.length > 0}
         <TagResultsView
           {tags}
@@ -601,7 +633,7 @@
           onClearTags={handleClearTags}
         />
       {:else if activeNote}
-        <div class="flex-1 overflow-y-auto px-8 py-6 max-w-4xl w-full mx-auto">
+        <div class="flex-1 overflow-y-auto px-4 sm:px-8 py-4 sm:py-6 max-w-4xl w-full mx-auto">
           <!-- Note Header with Kebab Menu & Page Actions -->
           <NoteHeader
             title={displayTitle}
