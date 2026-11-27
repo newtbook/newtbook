@@ -1,5 +1,6 @@
 services:
   newtbook:
+    image: ghcr.io/newtbook/newtbook:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -10,6 +11,7 @@ services:
     environment:
       - NEWTBOOK_HOST=0.0.0.0
       - NEWTBOOK_PORT=8080
+      - RUST_LOG=info
     volumes:
       # =========================================================================
       # 1. NOTEBOOKS ROOT DIRECTORY (Obsidian Vaults)
@@ -20,10 +22,10 @@ services:
 
       # =========================================================================
       # 2. CONFIGURATION & PLUGINS DIRECTORY
-      # Stores ~/.config/newtbook/config.yaml and ~/.config/newtbook/plugins/
+      # Stores config.yaml and plugins/ inside /data/config
       # Replace `./config` with your preferred host config location.
       # =========================================================================
-      - ./config:/root/.config/newtbook
+      - ./config:/data/config
 
       # =========================================================================
       # 3. OPTIONAL: SSH KEYS (For Git Push/Pull Authentication)

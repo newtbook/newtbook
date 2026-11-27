@@ -271,12 +271,34 @@ impl ConfigManager {
     pub fn new(custom_dir: Option<PathBuf>) -> Result<Self> {
         let config_dir = match custom_dir {
             Some(dir) => dir,
-            None => {
-                let base = dirs::config_dir().context("Failed to locate user config directory")?;
-                base.join("newtbook")
-            }
+            None => Self::resolve_default_config_dir(
+                std::env::var("NEWTBOOK_CONFIG_DIR").ok().as_deref(),
+                Path::new("/data/config"),
+                dirs::config_dir(),
+            )?,
         };
         Ok(Self { config_dir })
+    }
+
+    fn resolve_default_config_dir(
+        env_override: Option<&str>,
+        docker_config_dir: &Path,
+        user_config_base: Option<PathBuf>,
+    ) -> Result<PathBuf> {
+        if let Some(val) = env_override.map(str::trim).filter(|v| !v.is_empty()) {
+            return Ok(PathBuf::from(val));
+        }
+        let legacy_has_config = user_config_base
+            .as_ref()
+            .map(|base| base.join("newtbook").join("config.yaml").exists())
+            .unwrap_or(false);
+        if docker_config_dir.exists()
+            && (!legacy_has_config || docker_config_dir.join("config.yaml").exists())
+        {
+            return Ok(docker_config_dir.to_path_buf());
+        }
+        let base = user_config_base.context("Failed to locate user config directory")?;
+        Ok(base.join("newtbook"))
     }
 
     pub fn config_path(&self) -> PathBuf {
@@ -579,6 +601,42 @@ mod tests {
         assert_eq!(default_nb.setting_type, SettingType::String);
         assert_eq!(default_nb.scope, SettingScope::GlobalOnly);
         assert_eq!(default_nb.default, serde_json::json!(""));
+    }
+
+    #[test]
+    fn test_resolve_default_config_dir_precedence() {
+        let tmp = tempdir().unwrap();
+        let docker_cfg = tmp.path().join("data_config");
+        let user_base = tmp.path().join("user_cfg");
+
+        // 1. Falls back to <user_base>/newtbook when neither env override nor /data/config exists
+        let resolved = ConfigManager::resolve_default_config_dir(
+            None,
+            &docker_cfg,
+            Some(user_base.clone()),
+        )
+        .unwrap();
+        assert_eq!(resolved, user_base.join("newtbook"));
+
+        // 2. Uses /data/config when mounted directory exists
+        std::fs::create_dir_all(&docker_cfg).unwrap();
+        let resolved = ConfigManager::resolve_default_config_dir(
+            None,
+            &docker_cfg,
+            Some(user_base.clone()),
+        )
+        .unwrap();
+        assert_eq!(resolved, docker_cfg);
+
+        // 3. NEWTBOOK_CONFIG_DIR overrides both /data/config and user config base
+        let env_dir = tmp.path().join("custom_env_cfg");
+        let resolved = ConfigManager::resolve_default_config_dir(
+            Some(env_dir.to_str().unwrap()),
+            &docker_cfg,
+            Some(user_base.clone()),
+        )
+        .unwrap();
+        assert_eq!(resolved, env_dir);
     }
 }
 

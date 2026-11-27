@@ -57,18 +57,29 @@ target/release/newtbook
 
 ## Running with Docker & Docker Compose
 
-You can build and run Newtbook without having Rust or Node installed locally:
+You can run the prebuilt multi-arch container image from GitHub Container Registry (`ghcr.io/newtbook/newtbook:latest`) or build locally from source:
 
-### 1. Configure Volumes in `docker-compose.yml`
-Edit `docker-compose.yml` to point `./notebooks` to your local Obsidian vaults directory:
+### 1. Configure `docker-compose.yml`
+Save the following as `docker-compose.yml` (pointing `./notebooks` to your local Obsidian vaults directory):
 ```yaml
-volumes:
-  - /path/to/your/obsidian/vaults:/data/notebooks
-  - ./config:/root/.config/newtbook
+services:
+  newtbook:
+    image: ghcr.io/newtbook/newtbook:latest
+    container_name: newtbook
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./notebooks:/data/notebooks
+      - ./config:/data/config
+    environment:
+      - RUST_LOG=info
 ```
 
 ### 2. Start with Docker Compose
 ```bash
+docker compose up -d
+# Or to build locally from this repository's Dockerfile:
 docker compose up -d --build
 ```
 Newtbook will be accessible at `http://localhost:8080` (or `http://<server-ip>:8080`).
