@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <defs>
+    <linearGradient id="cBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2BB673"/>
+      <stop offset="100%" stop-color="#1E8E5A"/>
+    </linearGradient>
+    <linearGradient id="cBelly" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF9F43"/>
+      <stop offset="100%" stop-color="#EE7B1B"/>
+    </linearGradient>
+    <linearGradient id="cTail" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF8C3B"/>
+      <stop offset="100%" stop-color="#E55039"/>
+    </linearGradient>
+  </defs>
+
+  <!--
+    Placement guide (invisible):
+    Designed for the TOP-RIGHT corner of a screenshot/container.
+    The container's top edge aligns along y = 148 (for x <= 172),
+    and the container's right edge aligns along x = 172 (for y >= 148).
+    The newt's torso drapes diagonally across that corner, with front paws gripping the top edge
+    and back foot & tail hugging the right side!
+  -->
+
+  <!-- Sweeping Tail curving gracefully down and to the right -->
+  <g id="corner-tail">
+    <!-- Orange tail crest -->
+    <path d="M 192 220 C 210 258, 256 276, 286 248 C 304 230, 294 202, 276 210 C 258 218, 250 242, 226 234 C 212 228, 206 216, 202 208 Z" fill="url(#cTail)"/>
+    <!-- Green main tail -->
+    <path d="M 186 214 C 202 248, 246 266, 278 242 C 294 230, 288 208, 274 214 C 258 220, 248 238, 224 230 C 210 224, 204 212, 200 204 Z" fill="url(#cBody)"/>
+  </g>
+
+  <!-- Back Leg clinging to the right edge (x = 172) -->
+  <g id="back-leg">
+    <path d="M 188 192 C 208 194, 214 212, 196 220 L 176 220 Z" fill="#1E8E5A"/>
+    <!-- Back foot gripping right border -->
+    <path d="M 178 212 C 168 210, 165 217, 172 220 C 165 222, 166 229, 174 229 C 169 233, 173 238, 179 234 C 184 231, 185 216, 178 212 Z" fill="#2BB673" stroke="#176D45" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Torso draping diagonally over the top-right corner -->
+  <g id="corner-torso">
+    <path d="M 134 114 C 164 116, 198 148, 204 198 C 206 212, 190 220, 180 212 C 168 188, 148 164, 124 148 Z" fill="url(#cBody)"/>
+    <!-- Orange belly glimpse along inner curve -->
+    <path d="M 136 144 C 154 156, 168 174, 176 196 C 166 190, 152 174, 134 156 Z" fill="url(#cBelly)"/>
+    <!-- Dorsal spots -->
+    <circle cx="174" cy="146" r="4.5" fill="#176D45" opacity="0.5"/>
+    <circle cx="186" cy="164" r="5" fill="#176D45" opacity="0.5"/>
+    <circle cx="192" cy="182" r="3.5" fill="#176D45" opacity="0.5"/>
+  </g>
+
+  <!-- Far/Right Front Arm & Paw resting on the right edge -->
+  <g id="right-arm">
+    <path d="M 174 128 C 194 126, 204 142, 192 154 L 176 154 Z" fill="#1E8E5A"/>
+    <path d="M 178 146 C 168 144, 165 151, 172 154 C 165 156, 166 163, 174 163 C 169 167, 173 172, 179 168 C 184 165, 185 150, 178 146 Z" fill="#2BB673" stroke="#176D45" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Newt Head tilted playfully toward the viewer -->
+  <g id="corner-head" transform="rotate(-14, 126, 98)">
+    <circle cx="94" cy="82" r="22" fill="url(#cBody)"/>
+    <circle cx="158" cy="82" r="22" fill="url(#cBody)"/>
+    <ellipse cx="126" cy="98" rx="54" ry="44" fill="url(#cBody)"/>
+
+    <!-- Forehead spots -->
+    <circle cx="126" cy="68" r="3.8" fill="#176D45" opacity="0.55"/>
+    <circle cx="113" cy="74" r="2.6" fill="#176D45" opacity="0.45"/>
+    <circle cx="139" cy="74" r="2.6" fill="#176D45" opacity="0.45"/>
+
+    <!-- Cheek accents -->
+    <ellipse cx="88" cy="108" rx="8" ry="4.5" fill="#FF8C3B" opacity="0.75"/>
+    <ellipse cx="164" cy="108" rx="8" ry="4.5" fill="#FF8C3B" opacity="0.75"/>
+
+    <!-- Left Eye -->
+    <circle cx="96" cy="86" r="15" fill="#FFFFFF"/>
+    <circle cx="99" cy="87" r="9" fill="#0F172A"/>
+    <circle cx="95" cy="83" r="3.5" fill="#FFFFFF"/>
+
+    <!-- Right Eye -->
+    <circle cx="156" cy="86" r="15" fill="#FFFFFF"/>
+    <circle cx="153" cy="87" r="9" fill="#0F172A"/>
+    <circle cx="149" cy="83" r="3.5" fill="#FFFFFF"/>
+
+    <!-- Nostrils -->
+    <circle cx="121" cy="107" r="1.8" fill="#115E3B"/>
+    <circle cx="131" cy="107" r="1.8" fill="#115E3B"/>
+
+    <!-- Smile -->
+    <path d="M 114 116 Q 126 125 138 116" stroke="#115E3B" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Near/Left Front Paw resting on the top horizontal edge (y = 148) -->
+  <g id="left-paw">
+    <path d="M 96 146 C 93 136, 101 132, 105 138 C 107 130, 115 130, 117 138 C 120 131, 128 134, 126 142 C 131 139, 136 144, 131 150 C 125 156, 101 155, 96 146 Z" fill="#2BB673" stroke="#176D45" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+</svg>

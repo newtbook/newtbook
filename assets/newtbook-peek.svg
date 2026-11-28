@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 185" width="320" height="185">
+  <defs>
+    <linearGradient id="pBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2BB673"/>
+      <stop offset="100%" stop-color="#1E8E5A"/>
+    </linearGradient>
+  </defs>
+
+  <!--
+    Placement guide (invisible):
+    Align the bottom of the paws (y = 172) with the top border of any card, screenshot, or section header.
+  -->
+
+  <!-- Peeking Head -->
+  <g id="peek-head">
+    <!-- Brow ridges -->
+    <circle cx="116" cy="84" r="30" fill="url(#pBody)"/>
+    <circle cx="204" cy="84" r="30" fill="url(#pBody)"/>
+    <!-- Head dome (clipped cleanly at bottom edge where it hides behind the UI element) -->
+    <path d="M 86 110 C 86 64, 116 40, 160 40 C 204 40, 234 64, 234 110 C 234 138, 214 156, 160 156 C 106 156, 86 138, 86 110 Z" fill="url(#pBody)"/>
+
+    <!-- Forehead spots -->
+    <circle cx="160" cy="60" r="5" fill="#176D45" opacity="0.55"/>
+    <circle cx="142" cy="68" r="3.5" fill="#176D45" opacity="0.45"/>
+    <circle cx="178" cy="68" r="3.5" fill="#176D45" opacity="0.45"/>
+
+    <!-- Warm orange cheek accents -->
+    <ellipse cx="108" cy="116" rx="11" ry="6" fill="#FF8C3B" opacity="0.75"/>
+    <ellipse cx="212" cy="116" rx="11" ry="6" fill="#FF8C3B" opacity="0.75"/>
+
+    <!-- Left Eye -->
+    <circle cx="118" cy="88" r="20" fill="#FFFFFF"/>
+    <circle cx="121" cy="90" r="12" fill="#0F172A"/>
+    <circle cx="116" cy="85" r="4.5" fill="#FFFFFF"/>
+
+    <!-- Right Eye -->
+    <circle cx="202" cy="88" r="20" fill="#FFFFFF"/>
+    <circle cx="199" cy="90" r="12" fill="#0F172A"/>
+    <circle cx="194" cy="85" r="4.5" fill="#FFFFFF"/>
+
+    <!-- Nostrils -->
+    <circle cx="153" cy="114" r="2.2" fill="#115E3B"/>
+    <circle cx="167" cy="114" r="2.2" fill="#115E3B"/>
+
+    <!-- Curious Smile -->
+    <path d="M 144 126 Q 160 138 176 126" stroke="#115E3B" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Two Front Paws resting over the top edge -->
+  <g id="peek-paws" fill="#2BB673" stroke="#176D45" stroke-width="2.5" stroke-linejoin="round">
+    <!-- Left Paw -->
+    <path d="M 64 162 C 60 148, 70 142, 76 150 C 78 140, 89 140, 91 150 C 95 141, 106 144, 104 155 C 110 151, 117 158, 110 166 C 102 174, 70 173, 64 162 Z"/>
+    <!-- Right Paw -->
+    <path d="M 256 162 C 260 148, 250 142, 244 150 C 242 140, 231 140, 229 150 C 225 141, 214 144, 216 155 C 210 151, 203 158, 210 166 C 218 174, 250 173, 256 162 Z"/>
+  </g>
+</svg>

@@ -1,174 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <!-- Background & Shadow Gradients -->
-    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.15" />
-      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
-    </radialGradient>
-    <filter id="drop-shadow" x="-10%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.35" />
-    </filter>
-    <filter id="soft-shadow" x="-10%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.25" />
-    </filter>
-
-    <!-- Newt Gradients -->
-    <linearGradient id="newt-body" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#34d399" />
-      <stop offset="60%" stop-color="#10b981" />
-      <stop offset="100%" stop-color="#047857" />
+    <linearGradient id="newtBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2BB673"/>
+      <stop offset="100%" stop-color="#1E8E5A"/>
     </linearGradient>
-    <linearGradient id="newt-belly" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#fef08a" />
-      <stop offset="100%" stop-color="#fb923c" />
+    <linearGradient id="newtBelly" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF9F43"/>
+      <stop offset="100%" stop-color="#EE7B1B"/>
     </linearGradient>
-    <linearGradient id="newt-tail" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#047857" />
-      <stop offset="50%" stop-color="#10b981" />
-      <stop offset="100%" stop-color="#34d399" />
+    <linearGradient id="tailFin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF8C3B"/>
+      <stop offset="100%" stop-color="#E55039"/>
     </linearGradient>
-    <linearGradient id="crest-color" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#f97316" />
-      <stop offset="100%" stop-color="#ef4444" />
+    <linearGradient id="pageLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="85%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
     </linearGradient>
-
-    <!-- Book Gradients -->
-    <linearGradient id="book-cover" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e293b" />
-      <stop offset="100%" stop-color="#0f172a" />
-    </linearGradient>
-    <linearGradient id="page-left" x1="100%" y1="0%" x2="0%" y2="0%">
-      <stop offset="0%" stop-color="#e2e8f0" />
-      <stop offset="15%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#f8fafc" />
-    </linearGradient>
-    <linearGradient id="page-right" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#cbd5e1" />
-      <stop offset="15%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#f8fafc" />
+    <linearGradient id="pageRight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="15%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
     </linearGradient>
   </defs>
 
-  <!-- Ambient Glow -->
-  <circle cx="256" cy="256" r="230" fill="url(#glow)" />
-
-  <!-- 1. TAIL (Curving out from bottom spine) -->
-  <g id="tail-group" filter="url(#drop-shadow)">
-    <!-- Dorsal tail fin -->
-    <path d="M 252 380 C 265 425 295 470 345 475 C 385 478 410 440 375 410 C 350 390 325 415 300 405 C 280 395 268 380 252 380 Z"
-          fill="url(#crest-color)" opacity="0.85" />
-    <!-- Main Tail -->
-    <path d="M 248 375 C 260 415 285 455 335 460 C 370 463 395 435 365 408 C 340 385 315 410 290 395 C 275 385 262 375 248 375 Z"
-          fill="url(#newt-tail)" />
-    <!-- Tail Tip Accent -->
-    <circle cx="365" cy="408" r="7" fill="#34d399" />
+  <!-- Tail curving out from behind the bottom of the book -->
+  <g id="tail">
+    <!-- Orange lower tail crest/fin -->
+    <path d="M 252 385 C 258 438, 305 478, 368 468 C 402 462, 424 436, 412 414 C 398 390, 355 415, 315 412 C 288 410, 274 396, 270 382 Z" fill="url(#tailFin)"/>
+    <!-- Green main tail -->
+    <path d="M 244 384 C 248 428, 294 462, 356 454 C 388 450, 410 430, 402 414 C 394 398, 354 414, 316 408 C 290 404, 278 392, 274 380 Z" fill="url(#newtBody)"/>
+    <!-- Subtle dorsal spot on tail -->
+    <circle cx="376" cy="422" r="5" fill="#176D45" opacity="0.5"/>
+    <circle cx="352" cy="432" r="3.5" fill="#176D45" opacity="0.5"/>
   </g>
 
-  <!-- 2. NEWT HEAD & ARMS (Peeking from behind & over top of book) -->
-  <g id="newt-head-group">
-    <!-- Neck / Upper Torso -->
-    <path d="M 216 230 C 216 185 296 185 296 230 Z" fill="url(#newt-body)" />
-    <!-- Yellow/Orange Belly Patch -->
-    <path d="M 234 230 C 234 200 278 200 278 230 Z" fill="url(#newt-belly)" />
+  <!-- Newt Neck & Chest (visible just above the book's center spine) -->
+  <g id="torso">
+    <path d="M 214 195 L 298 195 L 310 250 L 202 250 Z" fill="url(#newtBody)"/>
+    <!-- Warm orange throat/belly patch -->
+    <ellipse cx="256" cy="232" rx="34" ry="24" fill="url(#newtBelly)"/>
+  </g>
 
-    <!-- External Gills / Frills (Cute orange-red crests on sides of head) -->
-    <!-- Left Frills -->
-    <path d="M 188 135 C 160 120 155 140 178 148 C 150 152 152 170 178 164 C 158 175 168 190 192 176" 
-          fill="none" stroke="url(#crest-color)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-    <!-- Right Frills -->
-    <path d="M 324 135 C 352 120 357 140 334 148 C 362 152 360 170 334 164 C 354 175 344 190 320 176" 
-          fill="none" stroke="url(#crest-color)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Open Notebook -->
+  <g id="notebook">
+    <!-- Hardcover backplate -->
+    <path d="M 66 232 C 130 222, 198 226, 256 244 C 314 226, 382 222, 446 232 L 446 392 C 382 380, 314 384, 256 402 C 198 384, 130 380, 66 392 Z" fill="#1E293B"/>
+    <!-- Cover inner trim -->
+    <path d="M 74 238 C 134 228, 198 232, 256 250 C 314 232, 378 228, 438 238 L 438 384 C 378 372, 314 376, 256 394 C 198 376, 134 372, 74 384 Z" fill="#334155"/>
 
-    <!-- Head Shape -->
-    <ellipse cx="256" cy="155" rx="68" ry="58" fill="url(#newt-body)" filter="url(#soft-shadow)" />
+    <!-- Stacked page edges (bottom thickness) -->
+    <path d="M 82 374 C 138 364, 200 368, 256 386 C 312 368, 374 364, 430 374 L 434 381 C 376 370, 314 374, 256 392 C 198 374, 136 370, 78 381 Z" fill="#CBD5E1"/>
 
-    <!-- Spots on Forehead -->
-    <circle cx="256" cy="120" r="5" fill="#047857" opacity="0.6" />
-    <circle cx="242" cy="128" r="4" fill="#047857" opacity="0.6" />
-    <circle cx="270" cy="128" r="4" fill="#047857" opacity="0.6" />
+    <!-- Left Page -->
+    <path d="M 82 224 C 138 214, 200 220, 256 242 L 256 384 C 200 364, 138 360, 82 370 Z" fill="url(#pageLeft)"/>
 
-    <!-- Cute Eyes -->
+    <!-- Right Page -->
+    <path d="M 430 224 C 374 214, 312 220, 256 242 L 256 384 C 312 364, 374 360, 430 370 Z" fill="url(#pageRight)"/>
+
+    <!-- Center Spine Crease -->
+    <line x1="256" y1="242" x2="256" y2="384" stroke="#94A3B8" stroke-width="3"/>
+
+    <!-- Bookmark Ribbon -->
+    <path d="M 248 382 L 264 382 L 264 422 L 256 414 L 248 422 Z" fill="#FF8C3B"/>
+
+    <!-- Clean, bold notebook lines (readable even at favicon sizes) -->
+    <g stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" fill="none">
+      <!-- Left page lines -->
+      <path d="M 110 264 Q 168 258 228 268"/>
+      <path d="M 110 292 Q 168 286 228 296"/>
+      <path d="M 110 320 Q 168 314 228 324"/>
+      <path d="M 110 348 Q 155 344 198 349"/>
+
+      <!-- Right page lines -->
+      <path d="M 284 268 Q 344 258 402 264"/>
+      <path d="M 284 296 Q 344 286 402 292"/>
+      <path d="M 284 324 Q 344 314 402 320"/>
+      <path d="M 284 349 Q 328 344 372 348"/>
+    </g>
+  </g>
+
+  <!-- Newt Head (smooth amphibian head — NO external axolotl gills) -->
+  <g id="head">
+    <!-- Subtle brow ridge silhouettes -->
+    <circle cx="212" cy="126" r="30" fill="url(#newtBody)"/>
+    <circle cx="300" cy="126" r="30" fill="url(#newtBody)"/>
+    <!-- Main rounded amphibian head -->
+    <ellipse cx="256" cy="144" rx="74" ry="60" fill="url(#newtBody)"/>
+
+    <!-- Subtle forehead spots (classic smooth/great crested newt markings) -->
+    <circle cx="256" cy="104" r="5" fill="#176D45" opacity="0.55"/>
+    <circle cx="238" cy="112" r="3.5" fill="#176D45" opacity="0.45"/>
+    <circle cx="274" cy="112" r="3.5" fill="#176D45" opacity="0.45"/>
+
+    <!-- Warm orange cheek accents -->
+    <ellipse cx="204" cy="158" rx="11" ry="6" fill="#FF8C3B" opacity="0.75"/>
+    <ellipse cx="308" cy="158" rx="11" ry="6" fill="#FF8C3B" opacity="0.75"/>
+
     <!-- Left Eye -->
-    <ellipse cx="218" cy="145" rx="16" ry="18" fill="#ffffff" />
-    <ellipse cx="220" cy="146" rx="12" ry="14" fill="#0f172a" />
-    <circle cx="216" cy="141" r="5" fill="#ffffff" />
-    <circle cx="223" cy="152" r="2.5" fill="#ffffff" />
+    <circle cx="214" cy="130" r="20" fill="#FFFFFF"/>
+    <circle cx="217" cy="130" r="12" fill="#0F172A"/>
+    <circle cx="212" cy="125" r="4.5" fill="#FFFFFF"/>
 
     <!-- Right Eye -->
-    <ellipse cx="294" cy="145" rx="16" ry="18" fill="#ffffff" />
-    <ellipse cx="292" cy="146" rx="12" ry="14" fill="#0f172a" />
-    <circle cx="288" cy="141" r="5" fill="#ffffff" />
-    <circle cx="295" cy="152" r="2.5" fill="#ffffff" />
+    <circle cx="298" cy="130" r="20" fill="#FFFFFF"/>
+    <circle cx="295" cy="130" r="12" fill="#0F172A"/>
+    <circle cx="290" cy="125" r="4.5" fill="#FFFFFF"/>
 
-    <!-- Snout & Smile -->
-    <circle cx="250" cy="170" r="2" fill="#047857" />
-    <circle cx="262" cy="170" r="2" fill="#047857" />
-    <path d="M 244 178 Q 256 188 268 178" fill="none" stroke="#047857" stroke-width="3.5" stroke-linecap="round" />
+    <!-- Nostrils -->
+    <circle cx="249" cy="156" r="2.2" fill="#115E3B"/>
+    <circle cx="263" cy="156" r="2.2" fill="#115E3B"/>
 
-    <!-- Cheeks (Blush) -->
-    <ellipse cx="204" cy="165" rx="9" ry="5" fill="#f43f5e" opacity="0.4" />
-    <ellipse cx="308" cy="165" rx="9" ry="5" fill="#f43f5e" opacity="0.4" />
+    <!-- Friendly Smile -->
+    <path d="M 240 168 Q 256 180 272 168" stroke="#115E3B" stroke-width="4.5" stroke-linecap="round" fill="none"/>
   </g>
 
-  <!-- 3. OPEN BOOK (In front of Newt) -->
-  <g id="book-group" filter="url(#drop-shadow)">
-    <!-- Book Cover Base / Backing -->
-    <path d="M 256 385 C 200 365 130 365 64 382 L 64 242 C 130 225 200 225 256 245 C 312 225 382 225 448 242 L 448 382 C 382 365 312 365 256 385 Z"
-          fill="url(#book-cover)" stroke="#334155" stroke-width="3" />
-
-    <!-- Left Pages Stack (Perspective Depth) -->
-    <path d="M 256 375 C 202 355 136 355 72 372 L 72 236 C 136 219 202 219 256 239 Z"
-          fill="#cbd5e1" />
-    <!-- Right Pages Stack -->
-    <path d="M 256 375 C 310 355 376 355 440 372 L 440 236 C 376 219 310 219 256 239 Z"
-          fill="#94a3b8" />
-
-    <!-- Top Left Main Open Page -->
-    <path d="M 256 368 C 205 348 140 348 78 365 L 78 228 C 140 211 205 211 256 231 Z"
-          fill="url(#page-left)" />
-
-    <!-- Top Right Main Open Page -->
-    <path d="M 256 368 C 307 348 372 348 434 365 L 434 228 C 372 211 307 211 256 231 Z"
-          fill="url(#page-right)" />
-
-    <!-- Book Center Fold / Spine Shadow -->
-    <path d="M 253 231 Q 256 233 259 231 L 259 368 Q 256 370 253 368 Z" fill="#94a3b8" opacity="0.6" />
-
-    <!-- Page Text Lines (Subtle Knowledge / Notes aesthetic) -->
-    <!-- Left Page Text -->
-    <line x1="108" y1="250" x2="225" y2="242" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="108" y1="270" x2="225" y2="262" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="108" y1="290" x2="210" y2="282" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="108" y1="310" x2="225" y2="302" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="108" y1="330" x2="190" y2="322" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-
-    <!-- Right Page Text -->
-    <line x1="287" y1="242" x2="404" y2="250" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="287" y1="262" x2="404" y2="270" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="287" y1="282" x2="380" y2="290" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="287" y1="302" x2="404" y2="310" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-    <line x1="287" y1="322" x2="360" y2="330" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" opacity="0.6" />
-
-    <!-- Emerald Bookmark Ribbon hanging from bottom center -->
-    <path d="M 252 368 L 252 420 L 256 414 L 260 420 L 260 368 Z" fill="#10b981" />
-  </g>
-
-  <!-- 4. NEWT PAWS (Gripping the top of the open pages) -->
-  <g id="paws-group" filter="url(#soft-shadow)">
-    <!-- Left Paw (resting on left top page edge) -->
-    <g transform="translate(192, 218)">
-      <ellipse cx="0" cy="0" rx="6" ry="10" fill="#34d399" transform="rotate(-15)" />
-      <ellipse cx="8" cy="-2" rx="6" ry="11" fill="#34d399" transform="rotate(-5)" />
-      <ellipse cx="16" cy="-1" rx="6" ry="10" fill="#34d399" transform="rotate(10)" />
-      <ellipse cx="24" cy="2" rx="5" ry="8" fill="#34d399" transform="rotate(25)" />
-    </g>
-
-    <!-- Right Paw (resting on right top page edge) -->
-    <g transform="translate(296, 218)">
-      <ellipse cx="0" cy="2" rx="5" ry="8" fill="#34d399" transform="rotate(-25)" />
-      <ellipse cx="8" cy="-1" rx="6" ry="10" fill="#34d399" transform="rotate(-10)" />
-      <ellipse cx="16" cy="-2" rx="6" ry="11" fill="#34d399" transform="rotate(5)" />
-      <ellipse cx="24" cy="0" rx="6" ry="10" fill="#34d399" transform="rotate(15)" />
-    </g>
+  <!-- Front Paws gripping the top edge of the open pages -->
+  <g id="paws" fill="#2BB673" stroke="#176D45" stroke-width="2.5" stroke-linejoin="round">
+    <!-- Left Paw (4 distinct amphibian toes) -->
+    <path d="M 180 225 C 176 212, 186 206, 192 214 C 194 204, 205 204, 207 214 C 211 205, 222 208, 220 219 C 226 215, 233 222, 226 230 C 218 238, 186 237, 180 225 Z"/>
+    <!-- Right Paw (4 distinct amphibian toes) -->
+    <path d="M 332 225 C 336 212, 326 206, 320 214 C 318 204, 307 204, 305 214 C 301 205, 290 208, 292 219 C 286 215, 279 222, 286 230 C 294 238, 326 237, 332 225 Z"/>
   </g>
 </svg>
