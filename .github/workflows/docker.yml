@@ -23,6 +23,9 @@ jobs:
   build:
     name: Build (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
+    outputs:
+      version: ${{ steps.cargo.outputs.version }}
+      major_minor: ${{ steps.cargo.outputs.major_minor }}
     strategy:
       fail-fast: false
       matrix:
@@ -36,6 +39,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Extract crate version
+        id: cargo
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          major_minor="${version%.*}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "major_minor=${major_minor}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -59,6 +70,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.url=https://newtbook.github.io
             org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ steps.cargo.outputs.version }}
 
       - name: Build image (PR verification)
         if: github.event_name == 'pull_request'
@@ -88,7 +100,7 @@ jobs:
         run: |
           mkdir -p /tmp/digests
           digest="${{ steps.build.outputs.digest }}"
-          touch "/tmp/digests/${digest#sha256:}"
+          touch "/tmp/digests/${{ matrix.arch }}_${digest#sha256:}"
 
       - name: Upload digest artifact
         if: github.event_name != 'pull_request'
@@ -129,33 +141,55 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ needs.build.outputs.version }},enable={{is_default_branch}}
+            type=raw,value=v${{ needs.build.outputs.version }},enable={{is_default_branch}}
+            type=raw,value=${{ needs.build.outputs.major_minor }},enable={{is_default_branch}}
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern=v{{version}}
             type=sha,prefix=sha-
 
-      - name: Create and push manifest list
+      - name: Create and push manifest list and arch tags
         env:
           DOCKER_METADATA_OUTPUT_JSON: ${{ steps.meta.outputs.json }}
+          CARGO_VERSION: ${{ needs.build.outputs.version }}
         run: |
           cd /tmp/digests
           repo_lc="${GITHUB_REPOSITORY,,}"
+          mapfile -t base_tags < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON" | awk '!seen[$0]++')
+
           tag_flags=()
-          while IFS= read -r tag; do
+          for tag in "${base_tags[@]}"; do
             [ -n "$tag" ] && tag_flags+=(-t "$tag")
-          done < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
-          sources=()
-          for d in *; do
-            sources+=("${REGISTRY}/${repo_lc}@sha256:${d}")
           done
+
+          sources=()
+          for f in *; do
+            digest="${f#*_}"
+            sources+=("${REGISTRY}/${repo_lc}@sha256:${digest}")
+          done
+
+          # Push multi-architecture manifest list
           docker buildx imagetools create "${tag_flags[@]}" \
             --annotation "index:org.opencontainers.image.title=Newtbook" \
             --annotation "index:org.opencontainers.image.description=An Obsidian-compatible notebook app and self-hosted web workspace built in Rust & Svelte." \
             --annotation "index:org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --annotation "index:org.opencontainers.image.url=https://newtbook.github.io" \
             --annotation "index:org.opencontainers.image.licenses=MIT" \
+            --annotation "index:org.opencontainers.image.version=${CARGO_VERSION}" \
             "${sources[@]}"
+
+          # Tag each compiled architecture image individually (e.g., 0.1.0-amd64, 0.1.0-arm64)
+          for f in *; do
+            arch="${f%%_*}"
+            digest="${f#*_}"
+            arch_tag_flags=()
+            for tag in "${base_tags[@]}"; do
+              [ -n "$tag" ] && arch_tag_flags+=(-t "${tag}-${arch}")
+            done
+            docker buildx imagetools create "${arch_tag_flags[@]}" "${REGISTRY}/${repo_lc}@sha256:${digest}"
+          done
 
       - name: Inspect published image
         env:
@@ -163,3 +197,5 @@ jobs:
         run: |
           first_tag=$(jq -r '.tags[0]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
           docker buildx imagetools inspect "$first_tag"
+          docker buildx imagetools inspect "${first_tag}-amd64"
+          docker buildx imagetools inspect "${first_tag}-arm64"
